@@ -114,8 +114,6 @@ main() {
   code_install formulahendry.auto-close-tag
   code_install formulahendry.auto-rename-tag
   code_install xabikos.javascriptsnippets
-  code_install ms-vscode-remote.remote-wsl
-  code_install vscode-icons-team.vscode-icons
   code_install ms-vscode-remote.vscode-remote-extensionpack
   code_install naumovs.color-highlight
   code_install editorconfig.editorconfig

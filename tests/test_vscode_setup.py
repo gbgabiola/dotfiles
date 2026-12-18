@@ -44,12 +44,12 @@ class VSCodeSetupTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
     def test_only_accepted_extensions_are_installed(self):
-        result, calls = self.run_setup("y\ny\n" + "n\n" * 16)
+        result, calls = self.run_setup("y\ny\n" + "n\n" * 14)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, ["--install-extension formulahendry.auto-close-tag"])
 
     def test_failure_names_the_extension_and_stops(self):
-        result, calls = self.run_setup("y\ny\n" + "y\n" * 16, fail=True)
+        result, calls = self.run_setup("y\ny\n" + "y\n" * 14, fail=True)
         self.assertEqual(result.returncode, 7)
         self.assertIn("formulahendry.auto-close-tag", result.stderr)
         self.assertIn("7", result.stderr)
