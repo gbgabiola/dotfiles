@@ -2,7 +2,10 @@
 
 set -e
 
-read -r 'answer?Install nvm and the current Node.js LTS release? [y/N] '
+if ! read -r 'answer?Install nvm and the current Node.js LTS release? [y/N] '; then
+  print -u2 'No answer received; nothing was installed.'
+  exit 1
+fi
 if [[ $answer != [yY] ]]; then
   exit 0
 fi
