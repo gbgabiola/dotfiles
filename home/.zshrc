@@ -59,8 +59,6 @@ if [[ -z $EDITOR ]]; then
 fi
 export EDITOR
 
-export SSH_KEY_PATH="$HOME/.ssh/id_rsa"
-
 if [[ -t 0 ]] && gpg_tty=$(tty); then
   export GPG_TTY="$gpg_tty"
 fi
