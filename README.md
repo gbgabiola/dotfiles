@@ -127,7 +127,6 @@ printed recovery path as well as the snapshot.
 | `home/` | Shared home files managed by the installer. Add personal shell overrides to `~/.localrc` and Git identity to `~/.gitlocal`. |
 | `windows-terminal/settings.json` | Merge into Windows Terminal's settings JSON. The default profile is `Ubuntu-WSL`, with optional `ddev` and Git Bash profiles. Adapt profile GUIDs to your installed profiles. |
 | `vscode/User/settings.json` | Merge into VS Code User Settings (JSON), or Remote Settings (JSON) for WSL-specific settings. Review the Windows Terminal executable path and installed shell profiles. |
-| `Startup/hotkeys.ahk` | AutoHotkey v1-style reference. Replace application and folder paths, or remove unused hotkeys before enabling it. |
 | `.wslconfig` | Merge selected settings into `%UserProfile%/.wslconfig` on Windows. |
 | `etc/wsl.conf` | Merge selected settings into `/etc/wsl.conf` inside Ubuntu. Its `root = /` setting mounts the C drive at `/c` instead of the default `/mnt/c`. |
 | `bin/` and `scripts/` | User commands and optional setup utilities. `server [port]` serves the current directory on `127.0.0.1`, using port 8000 by default. |
