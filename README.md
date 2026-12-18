@@ -158,9 +158,11 @@ With Python 3, Git, Vim, Bash, and Zsh installed, run from the checkout:
 python3 -B -m unittest discover -s tests -v
 ```
 
-Tests use temporary directories and stub privileged commands. Run as a regular
-user so the installer integration tests execute. GitHub Actions runs the suite
-and shell syntax checks for pull requests and pushes to main.
+Tests use temporary directories and stub privileged commands. They also check
+that the VS Code and Windows Terminal references parse without duplicate keys,
+so run them after editing those files. Run as a regular user so the installer
+integration tests execute. GitHub Actions runs the suite and shell syntax checks
+for pull requests and pushes to main.
 
 ## Credits
 
