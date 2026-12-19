@@ -103,7 +103,9 @@ unset plugin
 if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
   source "$ZSH/oh-my-zsh.sh"
 else
-  autoload -Uz compinit && compinit -d "$ZDOTDIR/.zcompdump"
+  # -i skips completion directories other users can write to instead of
+  # prompting about them on every start, as oh-my-zsh does.
+  autoload -Uz compinit && compinit -i -d "$ZDOTDIR/.zcompdump"
 fi
 
 # To customize the prompt, run `p10k configure` or edit $ZDOTDIR/.p10k.zsh.

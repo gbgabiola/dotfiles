@@ -39,11 +39,12 @@ class ZshConfigTests(unittest.TestCase):
         path.write_text("#!/bin/sh\n" + body)
         path.chmod(0o755)
 
-    def zsh(self, commands):
+    def zsh(self, commands, setup=""):
         # Source startup files explicitly, in Zsh's order, so the test does not
         # depend on the system's /etc/zsh files.
         script = (
-            'source "$HOME/.zshenv"\n'
+            setup
+            + 'source "$HOME/.zshenv"\n'
             'source "$ZDOTDIR/.zshrc"\n'
             + commands
         )
@@ -71,6 +72,16 @@ class ZshConfigTests(unittest.TestCase):
             "1",
             "ll='ls -lh'",
         ])
+
+    def test_completion_skips_directories_other_users_can_write(self):
+        insecure = self.home / "shared-completions"
+        insecure.mkdir()
+        insecure.chmod(0o777)
+        output = self.zsh(
+            "print -r -- $+functions[compdef]\n",
+            setup=f"fpath=({insecure} $fpath)\n",
+        )
+        self.assertEqual(output, ["1"])
 
     def test_local_overrides_run_last(self):
         (self.home / ".localrc").write_text('export EDITOR="code --wait"\nalias ll="ls -l"\n')
