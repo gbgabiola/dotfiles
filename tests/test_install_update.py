@@ -17,7 +17,11 @@ class InstallUpdateTests(unittest.TestCase):
         self.directory = Path(temporary.name)
         self.home = self.directory / "home"
         self.home.mkdir()
-        self.environment = dict(os.environ, HOME=str(self.home))
+        self.environment = {
+            key: value for key, value in os.environ.items() if key != "ZDOTDIR"
+        }
+        self.environment["HOME"] = str(self.home)
+        self.zdotdir = self.home / ".config/zsh"
         self.checkout = self.directory / "checkout with spaces"
         shutil.copytree(ROOT, self.checkout, ignore=shutil.ignore_patterns(".git", "__pycache__"))
         subprocess.run(["git", "init", "-q", str(self.checkout)], check=True)
@@ -34,27 +38,44 @@ class InstallUpdateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(list(self.home.iterdir()), [])
         self.assertFalse((self.checkout / "backup").exists())
+        self.assertIn(f"Would create directory: {self.zdotdir}", result.stdout)
+        self.assertIn(f"Would link: {self.zdotdir / '.zshrc'}", result.stdout)
 
     def test_install_is_repeatable_and_excludes_local_templates(self):
         for _ in range(2):
             result = self.run_install()
             self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            (self.home / ".zshrc").resolve(),
-            self.checkout / "home/.zshrc",
-        )
+        self.assertEqual(result.stdout, "", "a repeated install changed links")
+        for link, source in (
+            (self.home / ".gitconfig", "home/.gitconfig"),
+            (self.home / ".zshenv", "home/.zshenv"),
+            (self.zdotdir / ".zshrc", "zsh/.zshrc"),
+        ):
+            self.assertEqual(link.resolve(), self.checkout / source)
+        self.assertFalse(os.path.lexists(self.home / ".zshrc"))
         self.assertFalse((self.home / ".localrc").exists())
         self.assertFalse((self.home / ".localrc.example").exists())
         self.assertFalse((self.checkout / "backup").exists())
 
     def test_noninteractive_install_preserves_conflicts(self):
-        target = self.home / ".zshrc"
-        target.write_text("personal configuration")
+        self.zdotdir.mkdir(parents=True)
+        targets = (self.home / ".gitconfig", self.zdotdir / ".zshrc")
+        for target in targets:
+            target.write_text("personal configuration")
         result = self.run_install()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(target.read_text(), "personal configuration")
-        self.assertIn("Skipped:", result.stderr)
+        for target in targets:
+            self.assertEqual(target.read_text(), "personal configuration")
+            self.assertIn(f"Skipped: {target}", result.stderr)
         self.assertFalse((self.checkout / "backup").exists())
+
+    def test_zsh_files_ignore_a_different_zdotdir(self):
+        self.environment["ZDOTDIR"] = str(self.directory / "elsewhere")
+        result = self.run_install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Warning: ZDOTDIR is", result.stderr)
+        self.assertEqual((self.zdotdir / ".zshrc").resolve(), self.checkout / "zsh/.zshrc")
+        self.assertFalse((self.directory / "elsewhere").exists())
 
     @unittest.skipUnless(shutil.which("zsh"), "Zsh is required")
     def test_updater_rejects_dirty_checkout_before_fetching(self):

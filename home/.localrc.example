@@ -3,3 +3,4 @@
 
 # export EDITOR="code --wait"
 # export AWS_PROFILE="your-profile"
+# export WINHOME="/mnt/c/Users/your-windows-user"

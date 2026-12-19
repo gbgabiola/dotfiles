@@ -21,16 +21,38 @@ bash install.sh --dry-run
 bash install.sh
 ```
 
-The installer links entries from `home/` into your home directory. It skips
+The installer links entries from `home/` into your home directory and entries
+from `zsh/` into `~/.config/zsh`, creating that directory when needed. It skips
 local overrides and templates. If a destination already exists, the installer
 asks before replacing it and saves the original in a new `backup/sync-*`
-directory. Noninteractive runs skip conflicts. You can rerun the installer:
+directory, or `backup/sync-zsh-*` for Zsh files. Noninteractive runs skip
+conflicts. You can rerun the installer:
 existing links to the same checkout are kept. Backing up a conflict requires
 the backup location and the destination to share a filesystem.
 
 To use Zsh as your login shell, run `chsh -s "$(command -v zsh)"` once and
 start a new login session. Package installation and Windows app setup are
 separate from linking dotfiles.
+
+## Zsh
+
+Zsh files live in `~/.config/zsh`. The linked `~/.zshenv` sets `ZDOTDIR` to
+that directory; systems that already set `ZDOTDIR` in `/etc/zsh/zshenv` skip
+it. The shared `zsh/.zshrc` uses oh-my-zsh with Powerlevel10k,
+zsh-autosuggestions and zsh-syntax-highlighting, and loads nvm, pnpm, pyenv,
+rbenv, autojump and fzf when they are installed. Without oh-my-zsh it falls
+back to plain Zsh completion.
+
+Run `zsh scripts/zsh.zsh` to install oh-my-zsh, Powerlevel10k and the plugins
+into `~/.config/zsh/oh-my-zsh`. The theme and plugin releases are pinned in
+that script, and existing installations are kept. Powerlevel10k needs a Nerd
+Font. The `s`, `s.`, `s/` and related directory jumpers need fd and fzf
+(`sudo apt install fd-find fzf`); fzf key bindings load from `~/.fzf.zsh` when
+fzf is installed from its Git repository.
+
+Aliases live in `zsh/aliases.zsh` and functions in `zsh/functions.zsh`. If you
+previously kept aliases or functions in `$ZSH_CUSTOM`, remove those copies so
+they don't load twice.
 
 ## Personalize this machine
 
@@ -50,7 +72,8 @@ the link with `unlink ~/.localrc`, then use the template below.
 
 - **Zsh overrides:** Copy `home/.localrc.example` to `~/.localrc` if you don't
   already have one. Add editor, locale, or machine-specific environment
-  settings there. Zsh reads it at the end of `home/.zshrc`.
+  settings there. Zsh reads it at the end of `zsh/.zshrc`. Set `WINHOME` there
+  to skip detecting the Windows profile used by `win` and `s/w`.
 - **Git identity:** The `[include]` block at the end of `home/.gitconfig` reads
   `~/.gitlocal`. Set your identity there and remove any old
   `GIT_AUTHOR_NAME` or `GIT_AUTHOR_EMAIL` exports from `~/.localrc` so they
@@ -64,13 +87,10 @@ git config --file ~/.gitlocal user.email "you@example.com"
 ## Optional development tools
 
 Run `zsh scripts/nodejs.zsh` to install nvm and the current Node.js LTS.
-The nvm release is pinned near the top of that script. To load nvm in new
-Zsh sessions, add this to your own `~/.localrc`:
-
-```sh
-export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-[ ! -s "$NVM_DIR/nvm.sh" ] || . "$NVM_DIR/nvm.sh"
-```
+The nvm release is pinned near the top of that script. New Zsh sessions put
+nvm's default version on `PATH` without resolving aliases, which keeps startup
+fast. Pin it with `nvm alias default <version>`; an alias such as `node` or
+`lts/*` still works but loads more slowly.
 
 For a project that needs a separate Python version, install the
 [pyenv build dependencies](https://github.com/pyenv/pyenv/wiki#suggested-build-environment)
@@ -79,18 +99,9 @@ known to your pyenv, or pass another version such as `3.14`. The script
 pins pyenv for new installs and reuses an existing installation. It leaves
 your global Python selection in place.
 
-To make pyenv available in Zsh, add this to your own `~/.localrc`:
-
-```zsh
-export PYENV_ROOT="${PYENV_ROOT:-$HOME/.pyenv}"
-[[ ! -d "$PYENV_ROOT/bin" ]] || path=("$PYENV_ROOT/bin" "${path[@]}")
-if command -v pyenv >/dev/null 2>&1; then
-  eval "$(pyenv init - zsh)"
-fi
-```
-
-Open a new shell and run the `pyenv local` command printed by the installer
-from the project directory.
+New Zsh sessions add pyenv's shims to `PATH`. Open a new shell and run the
+`pyenv local` command printed by the installer from the project directory.
+For `pyenv shell`, add `eval "$(pyenv init - zsh)"` to your own `~/.localrc`.
 
 ## Update and restore
 
@@ -105,8 +116,9 @@ the installer:
 python3 restore.py backup/sync-REPLACE-WITH-YOUR-SNAPSHOT
 ```
 
-Restore moves the saved entries back, consuming those entries from the
-snapshot. It skips any destination that is neither missing nor still linked to
+Snapshots named `sync-zsh-*` restore into `~/.config/zsh`; others restore into
+your home directory. Restore moves the saved entries back, consuming those
+entries from the snapshot. It skips any destination that is neither missing nor still linked to
 this checkout. New links that replaced nothing have no backup; remove those
 links individually if you no longer want them. Keep the checkout in place
 while its links are in use.
@@ -125,6 +137,7 @@ printed recovery path as well as the snapshot.
 | File or directory | Where to apply changes |
 | --- | --- |
 | `home/` | Shared home files managed by the installer. Add personal shell overrides to `~/.localrc` and Git identity to `~/.gitlocal`. |
+| `zsh/` | Zsh files the installer links into `~/.config/zsh`: `.zshrc`, `.zshenv`, the Powerlevel10k prompt (`.p10k.zsh`, regenerate with `p10k configure`), aliases and functions. |
 | `windows-terminal/settings.json` | Merge into Windows Terminal's settings JSON. The default profile is `Ubuntu-WSL`, with optional `ddev` and Git Bash profiles. Adapt profile GUIDs to your installed profiles. |
 | `vscode/User/settings.json` | Merge into VS Code User Settings (JSON), or Remote Settings (JSON) for WSL-specific settings. Review the Windows Terminal executable path and installed shell profiles. |
 | `.wslconfig` | Merge selected settings into `%UserProfile%/.wslconfig` on Windows. |
@@ -144,8 +157,10 @@ Run `zsh scripts/vscode.zsh` to choose additional extensions. The supplied
 VS Code settings use manual application updates and disable automatic extension
 checks and updates. Review updates manually in VS Code.
 
-When removing or renaming a file under `home/`, inspect the corresponding
-home-directory link. Sync does not prune old links. After updating from a
+When removing or renaming a file under `home/` or `zsh/`, inspect the
+corresponding link. Sync does not prune old links. Earlier versions linked
+`~/.zshrc` from `home/`; Zsh now reads `~/.config/zsh/.zshrc`, so unlink an old
+`~/.zshrc` that points into this checkout. After updating from a
 version that included the retired terminal configuration, inspect old links
 before removing them, and only unlink entries that point into this checkout.
 

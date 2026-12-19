@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-from sync import ROOT, managed_link
+from sync import managed_link, target_for_snapshot
 
 
 def move_without_overwrite(source, destination):
@@ -75,14 +75,19 @@ def restore_entry(saved, target, source):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="By default, sync-zsh-* snapshots restore into ~/.config/zsh and "
+        "other snapshots into your home directory.",
+    )
     parser.add_argument("snapshot", type=Path)
-    parser.add_argument("--destination", type=Path, default=Path.home())
-    parser.add_argument("--source", type=Path, default=ROOT / "home")
+    parser.add_argument("--destination", type=Path)
+    parser.add_argument("--source", type=Path)
     args = parser.parse_args()
     snapshot = args.snapshot.expanduser().resolve()
-    destination = args.destination.expanduser().resolve()
-    source = args.source.expanduser().resolve()
+    default_source, default_destination = target_for_snapshot(snapshot.name)
+    destination = (args.destination or default_destination).expanduser().resolve()
+    source = (args.source or default_source).expanduser().resolve()
     if not snapshot.is_dir() or not destination.is_dir():
         parser.error("snapshot and destination must be existing directories")
     if (snapshot in destination.parents or snapshot in source.parents
