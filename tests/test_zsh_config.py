@@ -134,6 +134,29 @@ class ZshConfigTests(unittest.TestCase):
         )
         self.assertEqual(output, ["[/tmp]"])
 
+    def test_version_managers_start_without_running_their_init(self):
+        for tool in ("pyenv", "rbenv"):
+            (self.home / f".{tool}/shims").mkdir(parents=True)
+            executable = self.home / f".{tool}/bin/{tool}"
+            executable.parent.mkdir()
+            executable.write_text(
+                f'#!/bin/sh\nprintf "{tool} %s\\n" "$*" >> "$CALL_LOG"\n'
+                'if [ "$1" = init ]; then echo "rbenv() { echo shell-integration; }"; fi\n'
+            )
+            executable.chmod(0o755)
+        output = self.zsh(
+            'print -r -- "${path[1,4]}"\n'
+            '[[ -e $CALL_LOG ]] && print "ran at startup" || print "nothing ran at startup"\n'
+            "rbenv version\nrbenv version\n"
+        )
+        home = self.home
+        self.assertEqual(output, [
+            f"{home}/.rbenv/shims {home}/.rbenv/bin {home}/.pyenv/shims {home}/.pyenv/bin",
+            "nothing ran at startup",
+            "shell-integration", "shell-integration",
+        ])
+        self.assertEqual(self.calls(), ["rbenv init - --no-rehash zsh"])
+
 
 if __name__ == "__main__":
     unittest.main()

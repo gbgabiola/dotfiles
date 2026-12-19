@@ -53,9 +53,12 @@ less_opts=(
 export LESS="${less_opts[*]}"
 unset less_opts
 
+# Look commands up with `command -v`, not $commands: after PATH changes, reading
+# $commands rehashes every PATH entry, including slow Windows ones under WSL.
+
 # Keep a caller-provided editor, otherwise use an installed terminal editor.
 if [[ -z $EDITOR ]]; then
-  if (( $+commands[vim] )); then
+  if command -v vim >/dev/null; then
     EDITOR=vim
   else
     EDITOR=vi
@@ -72,7 +75,7 @@ unset gpg_tty
 if [[ -z $XDG_RUNTIME_DIR && -d /run/user/$UID ]]; then
   export XDG_RUNTIME_DIR="/run/user/$UID"
 fi
-(( $+commands[wslview] )) && export BROWSER=wslview
+command -v wslview >/dev/null && export BROWSER=wslview
 
 # ------------------------------------------------------------------------------
 # oh-my-zsh
@@ -135,14 +138,25 @@ if [[ -d "$HOME/.local/share/pnpm" ]]; then
   path=("$PNPM_HOME/bin" $path)
 fi
 
+# pyenv: the same PATH entries as `pyenv init --path`, without its rehash on
+# every start. pip installs rehash on their own.
 export PYENV_ROOT="${PYENV_ROOT:-$HOME/.pyenv}"
-[[ -d "$PYENV_ROOT/bin" ]] && path=("$PYENV_ROOT/bin" $path)
-(( $+commands[pyenv] )) && eval "$(pyenv init --path)"
+if [[ -x "$PYENV_ROOT/bin/pyenv" ]]; then
+  path=("$PYENV_ROOT/shims" "$PYENV_ROOT/bin" $path)
+fi
 
+# rbenv: put the shims on PATH now and load the shell integration, which
+# `rbenv shell` and completion need, the first time rbenv runs.
 export RBENV_ROOT="${RBENV_ROOT:-$HOME/.rbenv}"
-[[ -d "$RBENV_ROOT/bin" ]] && path=("$RBENV_ROOT/bin" $path)
-# Skip rebuilding shims on every start; rbenv rehashes after gem installs.
-(( $+commands[rbenv] )) && eval "$(rbenv init - --no-rehash zsh)"
+if [[ -x "$RBENV_ROOT/bin/rbenv" ]]; then
+  path=("$RBENV_ROOT/shims" "$RBENV_ROOT/bin" $path)
+  export RBENV_SHELL=zsh
+  function rbenv {
+    unfunction rbenv
+    eval "$(command rbenv init - --no-rehash zsh)"
+    rbenv "$@"
+  }
+fi
 
 # ------------------------------------------------------------------------------
 # Search tools, aliases and functions

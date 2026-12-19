@@ -20,6 +20,6 @@ alias ll='ls -lh'
 alias ll.='ls -lAh'
 
 # Ubuntu installs fd as fdfind.
-if (( ! $+commands[fd] && $+commands[fdfind] )); then
+if ! command -v fd >/dev/null && command -v fdfind >/dev/null; then
   alias fd='fdfind'
 fi
