@@ -1,9 +1,10 @@
 # Interactive helpers. The fuzzy finders need fd and fzf; cpwd uses
-# oh-my-zsh's clipcopy.
+# oh-my-zsh's clipcopy. The `function` keyword keeps an existing alias with the
+# same name from breaking these definitions.
 
 # Find the Windows user profile once per session. Set WINHOME in ~/.localrc
 # to skip detection.
-_winhome() {
+function _winhome {
   [[ -n $WINHOME ]] && return
   local profile
   profile=$(cd / && cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null) || return 1
@@ -13,12 +14,12 @@ _winhome() {
 }
 
 # Go to the Windows user profile
-win() {
+function win {
   _winhome && cd -- "$WINHOME"
 }
 
 # Delete forever
-dlf() {
+function dlf {
   if [[ $# -eq 0 ]]; then
     echo 'Error: expected dir or file (1) as arg'
     return 1
@@ -31,18 +32,18 @@ dlf() {
 }
 
 # Copy pwd
-cpwd() {
+function cpwd {
   pwd | tr -d '\n' | clipcopy
 }
 
 # Copy multiple
-cpm() {
+function cpm {
   local results=("${(@f)$(fzf -m)}")
   [[ -n ${results[1]} ]] && cp -r -- "${results[@]}" "$1"
 }
 
 # Move multiple
-mvm() {
+function mvm {
   local results=("${(@f)$(fzf -m)}") file
   [[ -n ${results[1]} ]] || return
   for file in "${results[@]}"; do
@@ -51,7 +52,7 @@ mvm() {
 }
 
 # Open VS Code with each file
-vs() {
+function vs {
   local file
   for file in "$@"; do
     code "$file"
@@ -62,35 +63,35 @@ vs() {
 # keeps the current directory.
 
 # Super cd from current
-s() {
+function s {
   local result
   result=$(fd -t d . | fzf $1)
   [[ -n $result ]] && cd -- "$result"
 }
 
 # Super cd from current, show hidden
-s.() {
+function s. {
   local result
   result=$(fd -H -t d . | fzf $1)
   [[ -n $result ]] && cd -- "$result"
 }
 
 # Root super cd
-s/() {
+function s/ {
   local result
   result=$(fd -t d -E /mnt/c . / | fzf $1)
   [[ -n $result ]] && cd -- "$result"
 }
 
 # Root super cd exact
-s/x() {
+function s/x {
   local result
   result=$(fd -t d -E /mnt/c . / | fzf -e $1)
   [[ -n $result ]] && cd -- "$result"
 }
 
 # Super cd windows
-s/w() {
+function s/w {
   local result
   _winhome || return
   result=$(fd -t d . "$WINHOME" | fzf $1)
@@ -98,14 +99,14 @@ s/w() {
 }
 
 # Super cd pictures
-s.p() {
+function s.p {
   local result
   result=$(fd -t d . "$HOME/pictures" | fzf $1)
   [[ -n $result ]] && cd -- "$result"
 }
 
 # Super cd music
-s.m() {
+function s.m {
   local result
   result=$(fd -t d . "$HOME/music" | fzf $1)
   [[ -n $result ]] && cd -- "$result"

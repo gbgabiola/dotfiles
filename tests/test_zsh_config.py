@@ -134,6 +134,14 @@ class ZshConfigTests(unittest.TestCase):
         )
         self.assertEqual(output, ["[/tmp]"])
 
+    def test_functions_load_when_an_alias_has_the_same_name(self):
+        # oh-my-zsh sources $ZSH_CUSTOM/*.zsh, where older setups defined win.
+        oh_my_zsh = self.zdotdir / "oh-my-zsh"
+        oh_my_zsh.mkdir()
+        (oh_my_zsh / "oh-my-zsh.sh").write_text("alias win='cd /tmp'\n")
+        output = self.zsh("print -r -- ${(k)functions[(I)(win|s|cpwd)]}\n")
+        self.assertEqual(sorted(output[0].split()), ["cpwd", "s", "win"])
+
     def test_version_managers_start_without_running_their_init(self):
         for tool in ("pyenv", "rbenv"):
             (self.home / f".{tool}/shims").mkdir(parents=True)
