@@ -77,8 +77,9 @@ def restore_entry(saved, target, source):
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="By default, sync-zsh-* snapshots restore into ~/.config/zsh and "
-        "other snapshots into your home directory.",
+        epilog="By default, sync-zsh-* snapshots restore into ~/.config/zsh, "
+        "sync-git-* snapshots into ~/.config/git and other snapshots into your "
+        "home directory.",
     )
     parser.add_argument("snapshot", type=Path)
     parser.add_argument("--destination", type=Path)

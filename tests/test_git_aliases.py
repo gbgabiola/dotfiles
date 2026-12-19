@@ -29,7 +29,7 @@ class GitAliasTests(unittest.TestCase):
         self.environment.update(
             HOME=str(home),
             GIT_CONFIG_NOSYSTEM="1",
-            GIT_CONFIG_GLOBAL=str(ROOT / "home/.gitconfig"),
+            GIT_CONFIG_GLOBAL=str(ROOT / "git/config"),
         )
         self.git("init", "-q")
 

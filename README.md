@@ -21,11 +21,12 @@ bash install.sh --dry-run
 bash install.sh
 ```
 
-The installer links entries from `home/` into your home directory and entries
-from `zsh/` into `~/.config/zsh`, creating that directory when needed. It skips
-local overrides and templates. If a destination already exists, the installer
-asks before replacing it and saves the original in a new `backup/sync-*`
-directory, or `backup/sync-zsh-*` for Zsh files. Noninteractive runs skip
+The installer links entries from `home/` into your home directory, from `zsh/`
+into `~/.config/zsh` and from `git/` into `~/.config/git`, creating those
+directories when needed. It skips local overrides and templates. If a
+destination already exists, the installer asks before replacing it and saves
+the original in a new `backup/sync-*` directory, or `backup/sync-zsh-*` and
+`backup/sync-git-*` for Zsh and Git files. Noninteractive runs skip
 conflicts. You can rerun the installer:
 existing links to the same checkout are kept. Backing up a conflict requires
 the backup location and the destination to share a filesystem.
@@ -74,15 +75,21 @@ the link with `unlink ~/.localrc`, then use the template below.
   already have one. Add editor, locale, or machine-specific environment
   settings there. Zsh reads it at the end of `zsh/.zshrc`. Set `WINHOME` there
   to skip detecting the Windows profile used by `win` and `s/w`.
-- **Git identity:** The `[include]` block at the end of `home/.gitconfig` reads
-  `~/.gitlocal`. Set your identity there and remove any old
-  `GIT_AUTHOR_NAME` or `GIT_AUTHOR_EMAIL` exports from `~/.localrc` so they
-  don't override the Git settings.
+- **Git settings:** Shared settings, aliases and global ignore patterns are
+  linked into `~/.config/git`. The installer creates `~/.gitconfig` as a
+  regular file for this machine's identity, signing key and conditional
+  includes. Git reads it after the shared file, and `git config --global`
+  writes to it. Remove any old `GIT_AUTHOR_NAME` or `GIT_AUTHOR_EMAIL` exports
+  from `~/.localrc` so they don't override the Git settings.
 
 ```sh
-git config --file ~/.gitlocal user.name "Your Name"
-git config --file ~/.gitlocal user.email "you@example.com"
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
 ```
+
+If your `~/.gitconfig` sets `core.excludesFile`, remove that setting to use the
+shared ignore patterns. To sign commits, add `user.signingKey`,
+`commit.gpgSign` and `tag.gpgSign` there as well.
 
 ## Optional development tools
 
@@ -116,8 +123,8 @@ the installer:
 python3 restore.py backup/sync-REPLACE-WITH-YOUR-SNAPSHOT
 ```
 
-Snapshots named `sync-zsh-*` restore into `~/.config/zsh`; others restore into
-your home directory. Restore moves the saved entries back, consuming those
+Snapshots named `sync-zsh-*` restore into `~/.config/zsh` and `sync-git-*` into
+`~/.config/git`; others restore into your home directory. Restore moves the saved entries back, consuming those
 entries from the snapshot. It skips any destination that is neither missing nor still linked to
 this checkout. New links that replaced nothing have no backup; remove those
 links individually if you no longer want them. Keep the checkout in place
@@ -136,7 +143,8 @@ printed recovery path as well as the snapshot.
 
 | File or directory | Where to apply changes |
 | --- | --- |
-| `home/` | Shared home files managed by the installer. Add personal shell overrides to `~/.localrc` and Git identity to `~/.gitlocal`. |
+| `home/` | Shared home files managed by the installer. Add personal shell overrides to `~/.localrc`. |
+| `git/` | Shared Git settings and aliases (`config`) and global ignore patterns (`ignore`) the installer links into `~/.config/git`. Keep identity and signing in `~/.gitconfig`. |
 | `zsh/` | Zsh files the installer links into `~/.config/zsh`: `.zshrc`, `.zshenv`, the Powerlevel10k prompt (`.p10k.zsh`, regenerate with `p10k configure`), aliases and functions. |
 | `windows-terminal/settings.json` | Merge into Windows Terminal's settings JSON. The default profile is `Ubuntu-WSL`, with optional `ddev` and Git Bash profiles. Adapt profile GUIDs to your installed profiles. |
 | `vscode/User/settings.json` | Merge into VS Code User Settings (JSON), or Remote Settings (JSON) for WSL-specific settings. Review the Windows Terminal executable path and installed shell profiles. |
@@ -157,10 +165,13 @@ Run `zsh scripts/vscode.zsh` to choose additional extensions. The supplied
 VS Code settings use manual application updates and disable automatic extension
 checks and updates. Review updates manually in VS Code.
 
-When removing or renaming a file under `home/` or `zsh/`, inspect the
+When removing or renaming a file under `home/`, `zsh/` or `git/`, inspect the
 corresponding link. Sync does not prune old links. Earlier versions linked
 `~/.zshrc` from `home/`; Zsh now reads `~/.config/zsh/.zshrc`, so unlink an old
-`~/.zshrc` that points into this checkout. After updating from a
+`~/.zshrc` that points into this checkout. Earlier versions also linked
+`~/.gitconfig` and `~/.gitignore`; the installer replaces the old
+`~/.gitconfig` link with a regular file that still includes `~/.gitlocal`, and
+an old `~/.gitignore` link can be unlinked. After updating from a
 version that included the retired terminal configuration, inspect old links
 before removing them, and only unlink entries that point into this checkout.
 

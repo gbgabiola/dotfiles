@@ -1,5 +1,5 @@
 # Copy to ~/.localrc and uncomment the settings you need.
-# Set Git identity in ~/.gitlocal (see README.md).
+# Set Git identity in ~/.gitconfig (see README.md).
 
 # export EDITOR="code --wait"
 # export AWS_PROFILE="your-profile"

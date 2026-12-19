@@ -1,3 +1,8 @@
+# Shared settings, linked to ~/.config/git/config. Git reads ~/.gitconfig
+# after this file, so keep identity, signing and other machine-specific
+# settings there; `git config --global` writes to it as well. Global ignore
+# patterns live in ~/.config/git/ignore, which Git reads by default.
+
 [color]
   ui = auto
 
@@ -9,9 +14,10 @@
 
 [core]
   # editor = vim
-  excludesfile = ~/.gitignore
-  attributesfile = ~/.gitattributes
   ignorecase = false
+
+[init]
+  defaultBranch = main
 
 [alias]
   a = add
@@ -75,22 +81,8 @@
   insteadOf = "gst:"
   pushInsteadOf = "gist:"
   pushInsteadOf = "git://gist.github.com/" # From GIT to SSH
-
-# Add LFS commands
-[filter "lfs"]
-  required = true
-  clean = git-lfs clean -- %f
-  smudge = git-lfs smudge -- %f
-  process = git-lfs filter-process
-
-# Include local settings from .gitlocal
-# Requires Git 1.7.10
-# Setup:
-#   git config -f ~/.gitlocal user.email "your@email.com"
-#   git config -f ~/.gitlocal user.name "Name Lastname"
-# Example .gitlocal:
-# [user]
-#   name = Genesis Gabiola
-#   email = gbgabiola@gmail.com
-[include]
-  path = ~/.gitlocal
+# GitHub and most hosts no longer serve the unencrypted git:// protocol.
+[url "https://"]
+  insteadOf = git://
+[user]
+	email = me@example.com

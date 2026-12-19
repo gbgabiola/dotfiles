@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Link the repository's home and Zsh files, saving any approved replacements."""
+"""Link the repository's home, Zsh and Git files, saving any approved replacements."""
 
 import argparse
 import os
@@ -18,6 +18,7 @@ def default_targets():
     return [
         (ROOT / "home", home, SNAPSHOT_PREFIX),
         (ROOT / "zsh", home / ".config" / "zsh", SNAPSHOT_PREFIX + "zsh-"),
+        (ROOT / "git", home / ".config" / "git", SNAPSHOT_PREFIX + "git-"),
     ]
 
 
@@ -36,6 +37,45 @@ def managed_link(target, source):
     return target.is_symlink() and Path(
         os.path.abspath(target.parent / os.readlink(target))
     ) == source
+
+
+def ensure_git_user_config(dry_run):
+    """Keep ~/.gitconfig a regular file for machine-specific Git settings.
+
+    Without it, `git config --global` writes to ~/.config/git/config, which is
+    linked into this checkout. Earlier versions linked ~/.gitconfig itself from
+    home/.gitconfig and kept identity in ~/.gitlocal; replace that old link and
+    keep including ~/.gitlocal.
+    """
+    home = Path.home()
+    config = home / ".gitconfig"
+    old_link = managed_link(config, ROOT / "home" / ".gitconfig") and not (
+        ROOT / "home" / ".gitconfig"
+    ).exists()
+    if os.path.lexists(config) and not old_link:
+        return
+    content = (
+        "# Machine-specific Git settings, such as identity and signing.\n"
+        "# Shared settings are linked to ~/.config/git/config.\n"
+    )
+    if (home / ".gitlocal").is_file():
+        content += "\n[include]\n\tpath = ~/.gitlocal\n"
+    action = "Replace old link with" if old_link else "Create"
+    if dry_run:
+        print(f"Would {action.lower()}: {config}")
+        return
+    descriptor, temporary = tempfile.mkstemp(dir=home, prefix=".gitconfig.")
+    with os.fdopen(descriptor, "w") as file:
+        file.write(content)
+    os.chmod(temporary, 0o644)
+    if old_link:
+        os.replace(temporary, config)
+    else:
+        try:
+            os.link(temporary, config)  # fails instead of replacing a new file
+        finally:
+            os.unlink(temporary)
+    print(f"{'Replaced old link with' if old_link else 'Created'}: {config}")
 
 
 def managed_entries(source):
@@ -134,6 +174,16 @@ def main():
                 f"{zsh_destination}.",
                 file=sys.stderr,
             )
+        config_home = os.environ.get("XDG_CONFIG_HOME")
+        git_destination = targets[2][1]
+        if config_home and (
+            Path(config_home).expanduser().resolve() / "git" != git_destination
+        ):
+            print(
+                f"Warning: XDG_CONFIG_HOME is {config_home}, so Git won't read "
+                f"the files linked into {git_destination}.",
+                file=sys.stderr,
+            )
     else:
         source = (ROOT / args.source.expanduser()).resolve()
         destination = (args.destination or Path.home()).expanduser().resolve()
@@ -149,6 +199,8 @@ def main():
         check_target(parser, source, destination, backup, create)
     for source, destination, prefix, _ in targets:
         link_entries(source, destination, backup, prefix, args.dry_run)
+        if source == (ROOT / "git").resolve():
+            ensure_git_user_config(args.dry_run)
 
 
 if __name__ == "__main__":
