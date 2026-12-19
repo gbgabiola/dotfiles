@@ -1,0 +1,80 @@
+"""Check the shared Git settings once installed beside machine-specific ones."""
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+GIT = shutil.which("git")
+
+
+@unittest.skipUnless(GIT, "Git is required")
+class GitConfigTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="git-config-")
+        self.addCleanup(temporary.cleanup)
+        self.home = Path(temporary.name) / "home"
+        self.home.mkdir()
+        self.environment = {
+            key: value for key, value in os.environ.items()
+            if not key.startswith("GIT_")
+            and key not in {"XDG_CONFIG_HOME", "ZDOTDIR"}
+        }
+        self.environment.update(HOME=str(self.home), GIT_CONFIG_NOSYSTEM="1")
+        self.repository = Path(temporary.name) / "repository"
+        self.repository.mkdir()
+
+    def install(self):
+        result = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "sync.py")],
+            env=self.environment, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git("init", "-q")[0], 0)
+        return result.stdout
+
+    def git(self, *arguments):
+        result = subprocess.run(
+            [GIT, *arguments], cwd=self.repository, env=self.environment,
+            capture_output=True, text=True, timeout=10,
+        )
+        return result.returncode, result.stdout.strip()
+
+    def test_machine_settings_override_shared_ones(self):
+        self.install()
+        (self.home / ".gitconfig").write_text(
+            "[user]\n\tname = Local Name\n[init]\n\tdefaultBranch = trunk\n"
+        )
+        self.assertEqual(self.git("config", "user.name"), (0, "Local Name"))
+        self.assertEqual(self.git("config", "init.defaultBranch"), (0, "trunk"))
+        self.assertEqual(self.git("config", "alias.s"), (0, "status -sb"))
+
+    def test_global_writes_stay_out_of_the_checkout(self):
+        self.install()
+        shared = (ROOT / "git/config").read_text()
+        self.assertEqual(self.git("config", "--global", "user.email", "me@example.com")[0], 0)
+        self.assertEqual((ROOT / "git/config").read_text(), shared)
+        self.assertIn("me@example.com", (self.home / ".gitconfig").read_text())
+        self.assertFalse((self.home / ".gitconfig").is_symlink())
+
+    def test_install_keeps_an_existing_machine_config(self):
+        (self.home / ".gitconfig").write_text("[user]\n\tname = Existing\n")
+        self.assertNotIn(".gitconfig", self.install())
+        self.assertEqual(self.git("config", "user.name"), (0, "Existing"))
+
+    def test_install_replaces_the_old_gitconfig_link_and_keeps_gitlocal(self):
+        (self.home / ".gitlocal").write_text("[user]\n\tname = From Gitlocal\n")
+        (self.home / ".gitconfig").symlink_to(ROOT / "home/.gitconfig")
+        output = self.install()
+        self.assertIn(f"Replaced old link with: {self.home / '.gitconfig'}", output)
+        self.assertFalse((self.home / ".gitconfig").is_symlink())
+        self.assertEqual(self.git("config", "user.name"), (0, "From Gitlocal"))
+
+
+if __name__ == "__main__":
+    unittest.main()

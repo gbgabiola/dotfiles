@@ -82,9 +82,10 @@ class DefaultTargetTests(unittest.TestCase):
         root = Path(temporary.name)
         self.checkout = root / "checkout"
         self.home = root / "home"
-        for directory in (self.checkout / "home", self.checkout / "zsh", self.home):
+        for directory in (self.checkout / "home", self.checkout / "zsh",
+                          self.checkout / "git", self.home):
             directory.mkdir(parents=True)
-        (self.checkout / "home/.gitconfig").write_text("shared git")
+        (self.checkout / "home/.vimrc").write_text("shared vim")
         (self.checkout / "zsh/.zshrc").write_text("shared zsh")
         self.zdotdir = self.home / ".config/zsh"
         patches = (
@@ -108,7 +109,7 @@ class DefaultTargetTests(unittest.TestCase):
     def test_zsh_replacements_use_their_own_snapshot_and_restore_there(self):
         self.zdotdir.mkdir(parents=True)
         (self.zdotdir / ".zshrc").write_text("personal zsh")
-        (self.home / ".gitconfig").write_text("personal git")
+        (self.home / ".vimrc").write_text("personal vim")
         self.run_main(sync)
         snapshots = sorted(path.name for path in (self.checkout / "backup").iterdir())
         self.assertEqual(len(snapshots), 2)
@@ -118,7 +119,7 @@ class DefaultTargetTests(unittest.TestCase):
         for snapshot in snapshots:
             self.run_main(restore, str(self.checkout / "backup" / snapshot))
         self.assertEqual((self.zdotdir / ".zshrc").read_text(), "personal zsh")
-        self.assertEqual((self.home / ".gitconfig").read_text(), "personal git")
+        self.assertEqual((self.home / ".vimrc").read_text(), "personal vim")
 
     def test_explicit_zsh_source_keeps_the_zsh_snapshot_prefix(self):
         self.zdotdir.mkdir(parents=True)
@@ -126,13 +127,13 @@ class DefaultTargetTests(unittest.TestCase):
         self.run_main(sync, str(self.checkout / "zsh"), str(self.zdotdir))
         snapshot, = (self.checkout / "backup").iterdir()
         self.assertTrue(snapshot.name.startswith("sync-zsh-"), snapshot.name)
-        self.assertFalse(os.path.lexists(self.home / ".gitconfig"))
+        self.assertFalse(os.path.lexists(self.home / ".vimrc"))
 
     def test_rejects_a_file_where_the_zsh_directory_belongs(self):
         (self.home / ".config").write_text("not a directory")
         with self.assertRaises(SystemExit):
             self.run_main(sync)
-        self.assertFalse(os.path.lexists(self.home / ".gitconfig"))
+        self.assertFalse(os.path.lexists(self.home / ".vimrc"))
 
 
 if __name__ == "__main__":

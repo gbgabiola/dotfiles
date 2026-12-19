@@ -18,7 +18,8 @@ class InstallUpdateTests(unittest.TestCase):
         self.home = self.directory / "home"
         self.home.mkdir()
         self.environment = {
-            key: value for key, value in os.environ.items() if key != "ZDOTDIR"
+            key: value for key, value in os.environ.items()
+            if key not in {"ZDOTDIR", "XDG_CONFIG_HOME"}
         }
         self.environment["HOME"] = str(self.home)
         self.zdotdir = self.home / ".config/zsh"
@@ -40,6 +41,7 @@ class InstallUpdateTests(unittest.TestCase):
         self.assertFalse((self.checkout / "backup").exists())
         self.assertIn(f"Would create directory: {self.zdotdir}", result.stdout)
         self.assertIn(f"Would link: {self.zdotdir / '.zshrc'}", result.stdout)
+        self.assertIn(f"Would create: {self.home / '.gitconfig'}", result.stdout)
 
     def test_install_is_repeatable_and_excludes_local_templates(self):
         for _ in range(2):
@@ -47,19 +49,22 @@ class InstallUpdateTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "", "a repeated install changed links")
         for link, source in (
-            (self.home / ".gitconfig", "home/.gitconfig"),
+            (self.home / ".config/git/config", "git/config"),
             (self.home / ".zshenv", "home/.zshenv"),
             (self.zdotdir / ".zshrc", "zsh/.zshrc"),
         ):
             self.assertEqual(link.resolve(), self.checkout / source)
         self.assertFalse(os.path.lexists(self.home / ".zshrc"))
+        self.assertTrue((self.home / ".gitconfig").is_file())
+        self.assertFalse((self.home / ".gitconfig").is_symlink())
         self.assertFalse((self.home / ".localrc").exists())
         self.assertFalse((self.home / ".localrc.example").exists())
         self.assertFalse((self.checkout / "backup").exists())
 
     def test_noninteractive_install_preserves_conflicts(self):
         self.zdotdir.mkdir(parents=True)
-        targets = (self.home / ".gitconfig", self.zdotdir / ".zshrc")
+        (self.home / ".config/git").mkdir()
+        targets = (self.home / ".config/git/config", self.zdotdir / ".zshrc")
         for target in targets:
             target.write_text("personal configuration")
         result = self.run_install()
@@ -76,6 +81,15 @@ class InstallUpdateTests(unittest.TestCase):
         self.assertIn("Warning: ZDOTDIR is", result.stderr)
         self.assertEqual((self.zdotdir / ".zshrc").resolve(), self.checkout / "zsh/.zshrc")
         self.assertFalse((self.directory / "elsewhere").exists())
+
+    def test_git_files_warn_about_a_different_config_home(self):
+        self.environment["XDG_CONFIG_HOME"] = str(self.directory / "elsewhere")
+        result = self.run_install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Warning: XDG_CONFIG_HOME is", result.stderr)
+        self.assertEqual(
+            (self.home / ".config/git/config").resolve(), self.checkout / "git/config"
+        )
 
     @unittest.skipUnless(shutil.which("zsh"), "Zsh is required")
     def test_updater_rejects_dirty_checkout_before_fetching(self):
