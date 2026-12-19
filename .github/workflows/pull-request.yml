@@ -1,0 +1,22 @@
+name: Pull request
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check the title follows Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([a-z0-9._/-]+\))?!?: [^ ](.*[^.])?$'
+          if [[ ! $TITLE =~ $pattern ]]; then
+            echo "::error::Use a Conventional Commits title, such as \"fix(zsh): skip insecure completion directories\". It becomes the squash commit that sets the next version."
+            exit 1
+          fi
