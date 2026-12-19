@@ -112,8 +112,9 @@ class DefaultTargetTests(unittest.TestCase):
         (self.home / ".vimrc").write_text("personal vim")
         self.run_main(sync)
         snapshots = sorted(path.name for path in (self.checkout / "backup").iterdir())
-        self.assertEqual(len(snapshots), 2)
-        self.assertTrue(snapshots[1].startswith("sync-zsh-"), snapshots)
+        # Random suffixes decide the order, so tell the snapshots apart by prefix.
+        zsh_snapshots = [name for name in snapshots if name.startswith("sync-zsh-")]
+        self.assertEqual((len(snapshots), len(zsh_snapshots)), (2, 1), snapshots)
         self.assertEqual((self.zdotdir / ".zshrc").resolve(), self.checkout / "zsh/.zshrc")
 
         for snapshot in snapshots:
