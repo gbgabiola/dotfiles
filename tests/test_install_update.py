@@ -23,7 +23,7 @@ class InstallUpdateTests(unittest.TestCase):
         self.environment["HOME"] = str(self.home)
         self.zdotdir = self.home / ".config/zsh"
         self.checkout = self.directory / "checkout with spaces"
-        shutil.copytree(ROOT, self.checkout, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        shutil.copytree(ROOT, self.checkout, ignore=shutil.ignore_patterns(".git", "__pycache__", "backup"))
         subprocess.run(["git", "init", "-q", str(self.checkout)], check=True)
 
     def run_install(self, *arguments):
