@@ -21,7 +21,8 @@ jobs:
           bash -n install.sh
           bash -n bin/server
           bash -n bin/nyan
-          zsh -n home/.zshrc
-          for script in scripts/*.zsh; do zsh -n "$script"; done
+          for file in home/.zshenv zsh/.zshenv zsh/.zshrc scripts/*.zsh; do
+            zsh -n "$file"
+          done
       - name: Run regression tests
         run: python3 -B -m unittest discover -s tests -v
