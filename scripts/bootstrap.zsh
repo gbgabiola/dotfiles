@@ -4,5 +4,6 @@
 set -e
 
 scripts_dir=${0:A:h}
+zsh "$scripts_dir/zsh.zsh"
 zsh "$scripts_dir/nodejs.zsh"
 zsh "$scripts_dir/vscode.zsh"
