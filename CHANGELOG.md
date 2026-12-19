@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/gbgabiola/dotfiles/compare/v1.0.0...v1.1.0) (2026-12-19)
+
+
+### Features
+
+* **git:** manage shared Git settings from ~/.config/git ([#19](https://github.com/gbgabiola/dotfiles/issues/19)) ([82bdaf4](https://github.com/gbgabiola/dotfiles/commit/82bdaf435d3ce61d72aa9d5a1320f8a014ec54b0))
+
+
+### Bug Fixes
+
+* **git:** remove a test email from the shared configuration ([#21](https://github.com/gbgabiola/dotfiles/issues/21)) ([866d6ec](https://github.com/gbgabiola/dotfiles/commit/866d6ec0a76807a8fa5504bed9721980292e3858))
+
 ## 1.0.0 (2026-12-19)
 
 
