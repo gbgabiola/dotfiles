@@ -62,6 +62,19 @@ class GitConfigTests(unittest.TestCase):
         self.assertIn("me@example.com", (self.home / ".gitconfig").read_text())
         self.assertFalse((self.home / ".gitconfig").is_symlink())
 
+    def test_new_repositories_start_on_main(self):
+        self.install()
+        self.assertEqual(self.git("symbolic-ref", "--short", "HEAD"), (0, "main"))
+
+    def test_global_ignore_keeps_project_files_visible(self):
+        self.install()
+        ignored = [".env.local", "node_modules/", "Thumbs.db", "debug.log"]
+        visible = ["migrations/0001_init.sql", ".env.example", "build.zip", ".vscode/settings.json"]
+        for path in ignored:
+            self.assertEqual(self.git("check-ignore", "-q", "--no-index", path)[0], 0, path)
+        for path in visible:
+            self.assertEqual(self.git("check-ignore", "-q", "--no-index", path)[0], 1, path)
+
     def test_install_keeps_an_existing_machine_config(self):
         (self.home / ".gitconfig").write_text("[user]\n\tname = Existing\n")
         self.assertNotIn(".gitconfig", self.install())

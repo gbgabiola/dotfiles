@@ -1,21 +1,36 @@
-# Compiled Python files
-*.pyc
+# Global ignore patterns, linked to ~/.config/git/ignore. Keep project
+# build output and dependencies in each project's own .gitignore.
 
-# Folder view configuration files
+# Operating system files
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
 desktop.ini
 
-# Thumbnail cache files
-Thumbs.db
+# Editor and temporary files
+*.swp
+*.swo
+*~
+*#
+*.bak
+.idea
+*.iml
+*.sublime-workspace
 
-# Installed NPM modules
+# Local logs, databases and environment overrides
+*.log
+*.sqlite
+.env.local
+
+# Dependencies and Python bytecode
 node_modules
-npm-debug.log
-yarn-error.log
-
-# Installed Bower packages
 bower_components
+*.pyc
 
+# Machine-specific shell overrides
 .localrc
 .localrc.private
-.env.local

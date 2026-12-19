@@ -16,6 +16,9 @@
   # editor = vim
   ignorecase = false
 
+[init]
+  defaultBranch = main
+
 [alias]
   a = add
   ua = reset HEAD
@@ -78,6 +81,11 @@
   insteadOf = "gst:"
   pushInsteadOf = "gist:"
   pushInsteadOf = "git://gist.github.com/" # From GIT to SSH
+# GitHub and most hosts no longer serve the unencrypted git:// protocol.
+[url "https://"]
+  insteadOf = git://
+[user]
+	email = me@example.com
 
 # Add LFS commands
 [filter "lfs"]
