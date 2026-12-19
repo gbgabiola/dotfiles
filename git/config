@@ -84,5 +84,3 @@
 # GitHub and most hosts no longer serve the unencrypted git:// protocol.
 [url "https://"]
   insteadOf = git://
-[user]
-	email = me@example.com

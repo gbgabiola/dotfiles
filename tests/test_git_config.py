@@ -20,6 +20,12 @@ class GitConfigTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.home = Path(temporary.name) / "home"
         self.home.mkdir()
+        # Link a copy, so a write through ~/.config/git can't reach this checkout.
+        self.checkout = Path(temporary.name) / "checkout"
+        shutil.copytree(
+            ROOT, self.checkout,
+            ignore=shutil.ignore_patterns(".git", "__pycache__", "backup"),
+        )
         self.environment = {
             key: value for key, value in os.environ.items()
             if not key.startswith("GIT_")
@@ -31,7 +37,7 @@ class GitConfigTests(unittest.TestCase):
 
     def install(self):
         result = subprocess.run(
-            [sys.executable, "-B", str(ROOT / "sync.py")],
+            [sys.executable, "-B", str(self.checkout / "sync.py")],
             env=self.environment, capture_output=True, text=True, timeout=10,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -45,6 +51,14 @@ class GitConfigTests(unittest.TestCase):
         )
         return result.returncode, result.stdout.strip()
 
+    def test_shared_config_sets_no_identity(self):
+        result = subprocess.run(
+            [GIT, "config", "--file", str(ROOT / "git/config"), "--get-regexp",
+             r"^user\."],
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+
     def test_machine_settings_override_shared_ones(self):
         self.install()
         (self.home / ".gitconfig").write_text(
@@ -56,9 +70,9 @@ class GitConfigTests(unittest.TestCase):
 
     def test_global_writes_stay_out_of_the_checkout(self):
         self.install()
-        shared = (ROOT / "git/config").read_text()
+        shared = (self.checkout / "git/config").read_text()
         self.assertEqual(self.git("config", "--global", "user.email", "me@example.com")[0], 0)
-        self.assertEqual((ROOT / "git/config").read_text(), shared)
+        self.assertEqual((self.checkout / "git/config").read_text(), shared)
         self.assertIn("me@example.com", (self.home / ".gitconfig").read_text())
         self.assertFalse((self.home / ".gitconfig").is_symlink())
 
@@ -82,7 +96,7 @@ class GitConfigTests(unittest.TestCase):
 
     def test_install_replaces_the_old_gitconfig_link_and_keeps_gitlocal(self):
         (self.home / ".gitlocal").write_text("[user]\n\tname = From Gitlocal\n")
-        (self.home / ".gitconfig").symlink_to(ROOT / "home/.gitconfig")
+        (self.home / ".gitconfig").symlink_to(self.checkout / "home/.gitconfig")
         output = self.install()
         self.assertIn(f"Replaced old link with: {self.home / '.gitconfig'}", output)
         self.assertFalse((self.home / ".gitconfig").is_symlink())
