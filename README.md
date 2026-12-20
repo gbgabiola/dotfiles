@@ -148,8 +148,7 @@ printed recovery path as well as the snapshot.
 | `zsh/` | Zsh files the installer links into `~/.config/zsh`: `.zshrc`, `.zshenv`, the Powerlevel10k prompt (`.p10k.zsh`, regenerate with `p10k configure`), aliases and functions. |
 | `windows-terminal/settings.json` | Merge into Windows Terminal's settings JSON. The default profile is `Ubuntu-WSL`, with optional `ddev` and Git Bash profiles. Adapt profile GUIDs to your installed profiles. |
 | `vscode/User/settings.json` | Merge into VS Code User Settings (JSON), or Remote Settings (JSON) for WSL-specific settings. Review the Windows Terminal executable path and installed shell profiles. |
-| `.wslconfig` | Merge selected settings into `%UserProfile%/.wslconfig` on Windows. |
-| `etc/wsl.conf` | Merge selected settings into `/etc/wsl.conf` inside Ubuntu. Its `root = /` setting mounts the C drive at `/c` instead of the default `/mnt/c`. |
+| `etc/wsl.conf` | Merge into `/etc/wsl.conf` inside Ubuntu with `sudo`, then run `wsl.exe --shutdown` from Windows. It turns on systemd and keeps Windows drives at `/mnt/c`, which the shell functions expect. WSL's default memory and swap limits need no `.wslconfig`. |
 | `bin/` and `scripts/` | User commands and optional setup utilities. `server [port]` serves the current directory on `127.0.0.1`, using port 8000 by default. |
 
 Install FiraCode NFM and Hack Nerd Font Mono, or select fonts already installed
