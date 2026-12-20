@@ -63,13 +63,11 @@ class ZshConfigTests(unittest.TestCase):
         output = self.zsh(
             'print -r -- "$DOTFILES" "$ZDOTDIR" "$skip_global_compinit"\n'
             "print -r -- $+functions[compdef] $ZSH_THEME \"${plugins[*]}\"\n"
-            'print -r -- ${#${(M)path:#$DOTFILES/bin}}\n'
             "alias ll\n"
         )
         self.assertEqual(output, [
             f"{ROOT} {self.zdotdir} 1",
             "1 robbyrussell git",
-            "1",
             "ll='ls -lh'",
         ])
 

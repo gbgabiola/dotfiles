@@ -32,7 +32,7 @@ python3 -B -m unittest discover -s tests -v
 To check shell syntax the way CI does:
 
 ```sh
-bash -n install.sh bin/server bin/nyan
+bash -n install.sh
 for file in home/.zshenv zsh/.zshenv zsh/.zshrc zsh/*.zsh scripts/*.zsh; do
   zsh -n "$file"
 done

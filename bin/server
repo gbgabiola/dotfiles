@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-
-# Serve the current directory locally. Usage: server [port]
-if (( $# > 1 )); then
-  printf 'Usage: server [port]\n' >&2
-  exit 2
-fi
-
-exec python3 -m http.server --bind 127.0.0.1 "${1:-8000}"

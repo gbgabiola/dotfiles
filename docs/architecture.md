@@ -7,20 +7,19 @@ hand.
 
 ## Directory layout
 
-| Path                    | Contents                                                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `home/`                 | Files linked into `~`: `.zshenv`, `.vimrc`, and the `.localrc.example` template                            |
-| `zsh/`                  | `.zshrc`, `.zshenv`, the Powerlevel10k prompt (`.p10k.zsh`), aliases and functions                         |
-| `git/`                  | Shared Git settings and aliases (`config`) and global ignore patterns (`ignore`)                           |
-| `bin/`                  | Commands on `PATH`: `server [port]` serves the current directory on `127.0.0.1` (default 8000), and `nyan` |
-| `scripts/`              | Optional setup helpers and `update.zsh`                                                                    |
-| `etc/wsl.conf`          | WSL settings to merge into `/etc/wsl.conf`                                                                 |
-| `vscode/User/`          | VS Code settings and snippets to merge by hand                                                             |
-| `windows-terminal/`     | Windows Terminal settings to merge by hand                                                                 |
-| `install.sh`, `sync.py` | The installer                                                                                              |
-| `restore.py`            | Restores a backup snapshot                                                                                 |
-| `tests/`                | Python `unittest` suite                                                                                    |
-| `backup/`               | Snapshots of replaced files, created by the installer and ignored by Git                                   |
+| Path                    | Contents                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `home/`                 | Files linked into `~`: `.zshenv`, `.vimrc`, and the `.localrc.example` template    |
+| `zsh/`                  | `.zshrc`, `.zshenv`, the Powerlevel10k prompt (`.p10k.zsh`), aliases and functions |
+| `git/`                  | Shared Git settings and aliases (`config`) and global ignore patterns (`ignore`)   |
+| `scripts/`              | Optional setup helpers and `update.zsh`                                            |
+| `etc/wsl.conf`          | WSL settings to merge into `/etc/wsl.conf`                                         |
+| `vscode/User/`          | VS Code settings and snippets to merge by hand                                     |
+| `windows-terminal/`     | Windows Terminal settings to merge by hand                                         |
+| `install.sh`, `sync.py` | The installer                                                                      |
+| `restore.py`            | Restores a backup snapshot                                                         |
+| `tests/`                | Python `unittest` suite                                                            |
+| `backup/`               | Snapshots of replaced files, created by the installer and ignored by Git           |
 
 ## Linking
 
