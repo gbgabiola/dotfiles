@@ -10,6 +10,7 @@ permissions:
 jobs:
   title:
     runs-on: ubuntu-24.04
+    timeout-minutes: 2
     steps:
       - name: Check the title follows Conventional Commits
         env:
