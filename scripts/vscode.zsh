@@ -110,21 +110,17 @@ main() {
   # Check 'code' in PATH
   check_code
 
-  # Extensions
-  code_install formulahendry.auto-close-tag
-  code_install formulahendry.auto-rename-tag
-  code_install xabikos.javascriptsnippets
-  code_install ms-vscode-remote.vscode-remote-extensionpack
-  code_install naumovs.color-highlight
-  code_install editorconfig.editorconfig
-  code_install donjayamanne.githistory
+  # Extensions that act on files run where the files are, so install them
+  # into VS Code's WSL server. Settings Sync restores the Windows side.
+  code_install dbaeumer.vscode-eslint
+  code_install esbenp.prettier-vscode
   code_install eamodio.gitlens
-  code_install ritwickdey.liveserver
-  code_install yzhang.markdown-all-in-one
   code_install christian-kohler.npm-intellisense
   code_install christian-kohler.path-intellisense
-  code_install esbenp.prettier-vscode
-  code_install dbaeumer.vscode-eslint
+  code_install ms-vscode.vscode-typescript-next
+  code_install yzhang.markdown-all-in-one
+  code_install ritwickdey.liveserver
+  code_install formulahendry.code-runner
   code_install wakatime.vscode-wakatime
 
   # Finish

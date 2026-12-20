@@ -76,7 +76,7 @@ git config --global user.email "you@example.com"
 | `zsh scripts/zsh.zsh`       | oh-my-zsh, Powerlevel10k and the Zsh plugins            |
 | `zsh scripts/nodejs.zsh`    | nvm and the current Node.js LTS                         |
 | `zsh scripts/python.zsh`    | pyenv and a Python version for projects that need one   |
-| `zsh scripts/vscode.zsh`    | VS Code extensions you choose                           |
+| `zsh scripts/vscode.zsh`    | VS Code extensions you choose, inside WSL               |
 | `zsh scripts/bootstrap.zsh` | Runs the Zsh, Node.js and VS Code scripts in that order |
 
 ### Node.js
@@ -108,17 +108,36 @@ These files are references to merge by hand; the installer doesn't apply them.
 | `etc/wsl.conf`                   | Merge into `/etc/wsl.conf` inside Ubuntu with `sudo`, then run `wsl.exe --shutdown` from Windows. It turns on systemd and keeps Windows drives at `/mnt/c`, which the shell functions expect. |
 | `windows-terminal/settings.json` | Merge into Windows Terminal's settings JSON. The default profile is `Ubuntu-WSL`, with optional `ddev` and Git Bash profiles. Adapt the profile GUIDs to your installed profiles.             |
 | `vscode/User/settings.json`      | Merge into VS Code User Settings (JSON), or Remote Settings (JSON) for WSL-specific settings. Review the Windows Terminal executable path and installed shell profiles.                       |
-| `vscode/User/snippets/`          | Copy into VS Code's user snippets folder.                                                                                                                                                     |
+| `vscode/User/snippets/`          | Copy into `%APPDATA%\Code\User\snippets`. `html.json` adds `htmlbase`, a page template that links `../base.css`.                                                                              |
 
 WSL's default memory and swap limits need no `.wslconfig`.
 
 Install FiraCode NFM and Hack Nerd Font Mono, or select fonts already
-installed on your machine. The VS Code settings use Dracula and Material Icon
-Theme:
+installed on your machine.
 
-```sh
+### VS Code
+
+Settings Sync, signed in with GitHub, restores the settings, snippets and
+Windows-side extensions. The files in `vscode/User/` match what it holds, as a
+reference for reviewing changes and for machines without Settings Sync.
+
+Settings Sync doesn't install extensions inside WSL, where the extensions that
+work on files must run. From Ubuntu, run `zsh scripts/vscode.zsh` to install
+ESLint, Prettier, GitLens, npm and path IntelliSense, TypeScript Nightly,
+Markdown All in One, Live Server, Code Runner and WakaTime into VS Code's WSL
+server. It asks before each one.
+
+Without Settings Sync, install the Windows-side extensions from PowerShell:
+
+```powershell
 code --install-extension dracula-theme.theme-dracula
 code --install-extension PKief.material-icon-theme
+code --install-extension ms-vscode-remote.remote-wsl
+code --install-extension ms-vscode-remote.remote-ssh
+code --install-extension formulahendry.auto-close-tag
+code --install-extension formulahendry.auto-rename-tag
+code --install-extension xabikos.JavaScriptSnippets
+code --install-extension dsznajder.es7-react-js-snippets
 ```
 
 The VS Code settings turn off automatic application and extension updates, so
