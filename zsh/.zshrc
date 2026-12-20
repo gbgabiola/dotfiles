@@ -24,7 +24,7 @@ HISTFILE="$ZDOTDIR/.zsh_history"
 
 # Zsh ties the path array to PATH. Keep the first occurrence of each entry.
 typeset -U path
-for dir in "$HOME/.npm-global/bin" "$DOTFILES/bin" "$HOME/.local/bin" "$HOME/.bin"; do
+for dir in "$HOME/.npm-global/bin" "$HOME/.local/bin" "$HOME/.bin"; do
   [[ -d "$dir" ]] && path=("$dir" $path)
 done
 unset dir

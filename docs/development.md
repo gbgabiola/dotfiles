@@ -32,7 +32,7 @@ python3 -B -m unittest discover -s tests -v
 To check shell syntax the way CI does:
 
 ```sh
-bash -n install.sh bin/server bin/nyan
+bash -n install.sh
 for file in home/.zshenv zsh/.zshenv zsh/.zshrc zsh/*.zsh scripts/*.zsh; do
   zsh -n "$file"
 done
@@ -60,7 +60,6 @@ done
 | `.gitignore`                    | Snapshots, local overrides, caches and editor state     |
 | `release-please-config.json`    | How release-please versions and tags releases           |
 | `.release-please-manifest.json` | The current released version, updated by release-please |
-| `version.txt`                   | The current version, updated by release-please          |
 | `.github/dependabot.yml`        | Monthly GitHub Actions update pull requests             |
 | `.github/workflows/`            | Validation, pull request title and release workflows    |
 | `tests/`                        | The `unittest` suite                                    |
