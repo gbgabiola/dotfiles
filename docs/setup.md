@@ -1,0 +1,171 @@
+# Setup
+
+Run every command in Ubuntu as your regular user, not with `sudo`. On WSL,
+keep the checkout under your Linux home directory so the checkout and home
+directory share a filesystem.
+
+## Install
+
+```sh
+sudo apt update
+sudo apt install git python3 zsh
+git clone https://github.com/gbgabiola/dotfiles.git ~/.dotfiles
+cd ~/.dotfiles
+bash install.sh --dry-run
+bash install.sh
+```
+
+The installer links `home/` into your home directory, `zsh/` into
+`~/.config/zsh` and `git/` into `~/.config/git`. When a destination already
+exists, it asks before replacing it and keeps the original in a backup
+snapshot. You can rerun it at any time. See
+[Architecture](architecture.md#linking) for details.
+
+To use Zsh as your login shell, run `chsh -s "$(command -v zsh)"` once and start
+a new login session.
+
+## Zsh
+
+`zsh/.zshrc` uses oh-my-zsh with Powerlevel10k, zsh-autosuggestions and
+zsh-syntax-highlighting, and loads nvm, pnpm, pyenv, rbenv, autojump and fzf
+when they are installed. Without oh-my-zsh it falls back to plain Zsh
+completion.
+
+Run `zsh scripts/zsh.zsh` to install oh-my-zsh, Powerlevel10k and the plugins
+into `~/.config/zsh/oh-my-zsh`. The theme and plugin releases are pinned in
+that script, and existing installations are kept.
+
+- Powerlevel10k needs a Nerd Font. Regenerate `zsh/.p10k.zsh` with
+  `p10k configure`.
+- The `s`, `s.`, `s/` and related directory jumpers need fd and fzf
+  (`sudo apt install fd-find fzf`). fzf key bindings load from `~/.fzf.zsh`
+  when fzf is installed from its Git repository.
+- Aliases live in `zsh/aliases.zsh` and functions in `zsh/functions.zsh`. If
+  you kept copies in `$ZSH_CUSTOM`, remove them so they don't load twice.
+
+## Personalize this machine
+
+### Zsh overrides
+
+Copy `home/.localrc.example` to `~/.localrc` if you don't already have one, and
+add editor, locale or machine-specific environment settings there. Zsh reads it
+last. Set `WINHOME` there to skip detecting the Windows profile used by `win`
+and `s/w`.
+
+### Git identity and signing
+
+The installer creates `~/.gitconfig` as a regular file for this machine. Git
+reads it after the shared settings, and `git config --global` writes to it:
+
+```sh
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+```
+
+- To sign commits, add `user.signingKey`, `commit.gpgSign` and `tag.gpgSign`
+  there as well.
+- If it sets `core.excludesFile`, remove that setting to use the shared ignore
+  patterns.
+- Remove any `GIT_AUTHOR_NAME` or `GIT_AUTHOR_EMAIL` exports from `~/.localrc`
+  so they don't override Git's settings.
+
+## Optional development tools
+
+| Command                     | Installs                                                |
+| --------------------------- | ------------------------------------------------------- |
+| `zsh scripts/zsh.zsh`       | oh-my-zsh, Powerlevel10k and the Zsh plugins            |
+| `zsh scripts/nodejs.zsh`    | nvm and the current Node.js LTS                         |
+| `zsh scripts/python.zsh`    | pyenv and a Python version for projects that need one   |
+| `zsh scripts/vscode.zsh`    | VS Code extensions you choose                           |
+| `zsh scripts/bootstrap.zsh` | Runs the Zsh, Node.js and VS Code scripts in that order |
+
+### Node.js
+
+`scripts/nodejs.zsh` pins the nvm release near its top. New Zsh sessions put
+nvm's default version on `PATH` without resolving aliases, which keeps startup
+fast. Pin it with `nvm alias default <version>`; an alias such as `node` or
+`lts/*` still works but loads more slowly.
+
+### Python
+
+Install the
+[pyenv build dependencies](https://github.com/pyenv/pyenv/wiki#suggested-build-environment)
+first. `zsh scripts/python.zsh` installs the latest Python 3.15 patch known to
+your pyenv; pass another version such as `3.14` to choose one. It pins pyenv
+for new installs, reuses an existing installation and leaves your global Python
+selection in place.
+
+New Zsh sessions add pyenv's shims to `PATH`. Open a new shell and run the
+`pyenv local` command the script prints from the project directory. For
+`pyenv shell`, add `eval "$(pyenv init - zsh)"` to `~/.localrc`.
+
+## Windows
+
+These files are references to merge by hand; the installer doesn't apply them.
+
+| File                             | How to apply it                                                                                                                                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `etc/wsl.conf`                   | Merge into `/etc/wsl.conf` inside Ubuntu with `sudo`, then run `wsl.exe --shutdown` from Windows. It turns on systemd and keeps Windows drives at `/mnt/c`, which the shell functions expect. |
+| `windows-terminal/settings.json` | Merge into Windows Terminal's settings JSON. The default profile is `Ubuntu-WSL`, with optional `ddev` and Git Bash profiles. Adapt the profile GUIDs to your installed profiles.             |
+| `vscode/User/settings.json`      | Merge into VS Code User Settings (JSON), or Remote Settings (JSON) for WSL-specific settings. Review the Windows Terminal executable path and installed shell profiles.                       |
+| `vscode/User/snippets/`          | Copy into VS Code's user snippets folder.                                                                                                                                                     |
+
+WSL's default memory and swap limits need no `.wslconfig`.
+
+Install FiraCode NFM and Hack Nerd Font Mono, or select fonts already
+installed on your machine. The VS Code settings use Dracula and Material Icon
+Theme:
+
+```sh
+code --install-extension dracula-theme.theme-dracula
+code --install-extension PKief.material-icon-theme
+```
+
+The VS Code settings turn off automatic application and extension updates, so
+review updates in VS Code yourself.
+
+## Update
+
+From the checkout, run `zsh scripts/update.zsh`. It requires a clean checkout
+with an upstream branch, pulls with `--ff-only` and reruns the installer.
+Update Ubuntu packages and language tools separately.
+
+## Restore
+
+To undo the replacements a sync made, pass the snapshot path the installer
+printed:
+
+```sh
+python3 restore.py backup/sync-REPLACE-WITH-YOUR-SNAPSHOT
+```
+
+Links that replaced nothing have no backup; unlink those individually if you no
+longer want them. Keep the checkout in place while its links are in use. See
+[Architecture](architecture.md#restoring) for how restore handles conflicts.
+
+## Upgrading from older versions
+
+The installer doesn't remove old links. Before unlinking anything, check with
+`ls -l` that it points into this checkout.
+
+- **`~/.localrc` linked to a tracked file:** make it a regular file
+  **before** updating the checkout:
+
+  ```sh
+  if [ -L "$HOME/.localrc" ] && [ -f "$HOME/.localrc" ]; then
+    tmp=$(mktemp "$HOME/.localrc.XXXXXX") &&
+      cp -- "$HOME/.localrc" "$tmp" &&
+      mv -f -- "$tmp" "$HOME/.localrc"
+  fi
+  ```
+
+  If the link is already dangling, remove it with `unlink ~/.localrc` and copy
+  the template as described above.
+
+- **`~/.zshrc`:** Zsh now reads `~/.config/zsh/.zshrc`, so unlink an old
+  `~/.zshrc` that points into the checkout.
+- **`~/.gitconfig` and `~/.gitignore`:** the installer replaces the old
+  `~/.gitconfig` link with a regular file that still includes `~/.gitlocal`.
+  Unlink an old `~/.gitignore`.
+- **Retired terminal configuration:** unlink entries that point into the
+  checkout.
