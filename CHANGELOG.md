@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/gbgabiola/dotfiles/compare/v1.1.1...v1.1.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **vscode:** match the extensions and snippets to the live setup ([#27](https://github.com/gbgabiola/dotfiles/issues/27)) ([1c2c3d4](https://github.com/gbgabiola/dotfiles/commit/1c2c3d49565a79d0a128d9992fe09ed71a6a749b))
+
 ## [1.1.1](https://github.com/gbgabiola/dotfiles/compare/v1.1.0...v1.1.1) (2026-12-20)
 
 
