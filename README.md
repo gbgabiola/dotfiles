@@ -40,7 +40,7 @@ install oh-my-zsh and the prompt with `zsh scripts/zsh.zsh`. See
 | `python3 restore.py backup/sync-…`                 | Put back the files a sync replaced                         |
 | `zsh scripts/zsh.zsh`                              | Install oh-my-zsh, Powerlevel10k and the Zsh plugins       |
 | `zsh scripts/nodejs.zsh`, `zsh scripts/python.zsh` | Install Node.js with nvm, or Python with pyenv             |
-| `zsh scripts/vscode.zsh`                           | Choose VS Code extensions to install                       |
+| `zsh scripts/vscode.zsh`                           | Choose VS Code extensions to install inside WSL            |
 | `python3 -B -m unittest discover -s tests -v`      | Run the tests                                              |
 
 See [Setup](docs/setup.md) for every script and [Development](docs/development.md)
