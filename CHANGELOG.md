@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/gbgabiola/dotfiles/compare/v1.1.0...v1.1.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **wsl:** match the WSL references to the live setup ([#22](https://github.com/gbgabiola/dotfiles/issues/22)) ([6cee271](https://github.com/gbgabiola/dotfiles/commit/6cee271584c353330f06ec0686626b1ec1f89062))
+
 ## [1.1.0](https://github.com/gbgabiola/dotfiles/compare/v1.0.0...v1.1.0) (2026-12-19)
 
 
