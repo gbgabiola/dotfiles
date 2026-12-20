@@ -1,8 +1,6 @@
 # Environment files
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env*
+!.env.example
 
 # Operating system files
 .DS_Store

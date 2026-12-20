@@ -52,8 +52,8 @@ Only releasable changes appear in `CHANGELOG.md`.
 
 1. After each merge to `main`, the **Release** workflow runs release-please.
    When there are releasable changes, it opens or updates a pull request titled
-   `chore(main): release X.Y.Z`, which bumps `.release-please-manifest.json`
-   and adds the entries to `CHANGELOG.md`.
+   `chore(main): release X.Y.Z`, which bumps `version.txt` and
+   `.release-please-manifest.json` and adds the entries to `CHANGELOG.md`.
 2. release-please acts as the **gbgabiola-release** GitHub App, so the release
    pull request is opened by `gbgabiola-release[bot]` and runs the required
    checks like any other pull request. Pull requests opened with the default
@@ -69,7 +69,7 @@ token to this repository. The private key belongs to this repository's
 installation only; rotate it in the App settings and replace the secret if it
 leaks.
 
-Don't edit versions, `CHANGELOG.md`, the manifest, or tags by hand. For a
+Don't edit `version.txt`, `CHANGELOG.md`, the manifest, or tags by hand. For a
 deliberate version jump, set `release-as` in `release-please-config.json` for
 one release and remove it afterwards.
 
@@ -80,10 +80,11 @@ one release and remove it afterwards.
 | `.github/workflows/release.yml` | Runs release-please with the release App token                               |
 | `release-please-config.json`    | Release type `simple`, tags without a component, and the history start point |
 | `.release-please-manifest.json` | The last released version; release-please reads and updates it               |
+| `version.txt`                   | The current version, bumped by release-please                                |
 | `CHANGELOG.md`                  | Release notes                                                                |
 
-The repository has no package manifest, so the manifest and the `vX.Y.Z` tags
-are the only places that record the version.
+The repository has no package manifest, so `version.txt` records the current
+version. A test checks that it matches `.release-please-manifest.json`.
 
 ## Dependencies
 
