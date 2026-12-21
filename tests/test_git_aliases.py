@@ -129,6 +129,47 @@ class GitAliasTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.split(), ["3", "ordinary.txt"])
 
+    def run_git(self, *arguments, cwd=None):
+        result = subprocess.run(
+            [GIT, *arguments], cwd=cwd, env=self.environment, text=True,
+            capture_output=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def commit_and_push(self, cwd, message):
+        identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"]
+        self.run_git(*identity, "commit", "-q", "--allow-empty", "-m", message, cwd=cwd)
+        self.run_git("push", "-q", cwd=cwd)
+
+    def clone_with_default_branch(self, branch):
+        """Clone a new origin into self.repository; return a second clone."""
+        origin = self.repository.parent / "origin.git"
+        upstream = self.repository.parent / "upstream"
+        self.run_git("init", "-q", "--bare", f"--initial-branch={branch}", str(origin))
+        self.run_git("clone", "-q", str(origin), str(upstream))
+        self.commit_and_push(upstream, "first")
+        shutil.rmtree(self.repository)
+        self.run_git("clone", "-q", str(origin), str(self.repository))
+        return upstream
+
+    def test_main_switches_to_the_default_branch_and_pulls(self):
+        upstream = self.clone_with_default_branch("master")
+        self.run_git("switch", "-q", "-c", "feature/x", cwd=self.repository)
+        self.commit_and_push(upstream, "merged")
+
+        result = self.git("main")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git("branch", "--show-current").stdout.strip(), "master")
+        self.assertEqual(self.git("log", "-1", "--format=%s").stdout.strip(), "merged")
+
+    def test_main_finds_the_default_branch_without_origin_head(self):
+        self.clone_with_default_branch("trunk")
+        self.run_git("remote", "set-head", "origin", "--delete", cwd=self.repository)
+        self.run_git("switch", "-q", "-c", "feature/x", cwd=self.repository)
+
+        result = self.git("main")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git("branch", "--show-current").stdout.strip(), "trunk")
 
 if __name__ == "__main__":
     unittest.main()
