@@ -50,9 +50,9 @@ on_start() {
   info "This script will guide you through setting up VSCode."
   echo "It will not install anything without your direct agreement!"
   echo
-  ask "Do you want to proceed with installation?" && read answer
+  ask "Do you want to proceed with installation?" && read -r answer
   echo
-  if [[ "${answer}" != "y" ]]; then
+  if [[ $answer != [yY] ]]; then
     exit 1
   fi
 }
@@ -72,16 +72,24 @@ check_code() {
     exit 1
   fi
 
+  # Extension IDs are case-insensitive, so compare them in lowercase.
+  installed=(${(L)${(f)"$(code --list-extensions 2>/dev/null)"}})
+
   finish
 }
 
 code_install() {
   local extension=$1
 
+  if (( ${installed[(Ie)${(L)extension}]} )); then
+    success "$extension is already installed."
+    return
+  fi
+
   info "We are going to install $extension."
   echo "Link: $(link_to $extension)"
   ask "Do you agree to install $extension?" && read -r answer
-  if [[ ${answer} != "y" ]]; then
+  if [[ $answer != [yY] ]]; then
     success "Skipping..."
     echo
     return
