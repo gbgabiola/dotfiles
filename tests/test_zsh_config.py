@@ -189,5 +189,16 @@ class ZshConfigTests(unittest.TestCase):
         self.assertEqual(self.calls(), ["rbenv init - --no-rehash zsh"])
 
 
+    def test_dotup_runs_the_checkout_updater_from_anywhere(self):
+        checkout = self.home / "dotfiles checkout"
+        (checkout / "scripts").mkdir(parents=True)
+        (checkout / "scripts/update.zsh").write_text(
+            'print -r -- "update ${0:A:h:h} $PWD" >> "$CALL_LOG"\n'
+        )
+        elsewhere = self.home / "elsewhere"
+        elsewhere.mkdir()
+        self.zsh(f'cd "{elsewhere}"\neval dotup\n', setup=f'export DOTFILES="{checkout}"\n')
+        self.assertEqual(self.calls(), [f"update {checkout} {elsewhere}"])
+
 if __name__ == "__main__":
     unittest.main()

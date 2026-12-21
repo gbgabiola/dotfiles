@@ -36,7 +36,7 @@ install oh-my-zsh and the prompt with `zsh scripts/zsh.zsh`. See
 | Command                                            | Purpose                                                    |
 | -------------------------------------------------- | ---------------------------------------------------------- |
 | `bash install.sh`                                  | Link the dotfiles; `--dry-run` previews the changes        |
-| `zsh scripts/update.zsh`                           | Pull the checkout with `--ff-only` and rerun the installer |
+| `dotup`, or `zsh scripts/update.zsh`               | Pull the checkout with `--ff-only` and rerun the installer |
 | `python3 restore.py backup/sync-…`                 | Put back the files a sync replaced                         |
 | `zsh scripts/zsh.zsh`                              | Install oh-my-zsh, Powerlevel10k and the Zsh plugins       |
 | `zsh scripts/nodejs.zsh`, `zsh scripts/python.zsh` | Install Node.js with nvm, or Python with pyenv             |
