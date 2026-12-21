@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(shutil.which("zsh"), "Zsh is required")
 class VSCodeSetupTests(unittest.TestCase):
-    def run_setup(self, answers, fail=False):
+    def run_setup(self, answers, fail=False, installed=""):
         temporary = tempfile.TemporaryDirectory(prefix="vscode-setup-")
         self.addCleanup(temporary.cleanup)
         directory = Path(temporary.name)
@@ -19,7 +19,11 @@ class VSCodeSetupTests(unittest.TestCase):
         binary.mkdir()
         code = binary / "code"
         code.write_text(
-            '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALL_LOG"\n'
+            '#!/bin/sh\n'
+            'if [ "$1" = --list-extensions ]; then\n'
+            '  printf "%s\\n" $INSTALLED; exit 0\n'
+            'fi\n'
+            'printf "%s\\n" "$*" >> "$CALL_LOG"\n'
             'if [ "$FAIL_CODE" = 1 ]; then exit 7; fi\n'
         )
         code.chmod(0o755)
@@ -30,6 +34,7 @@ class VSCodeSetupTests(unittest.TestCase):
         environment = dict(
             os.environ, PATH=str(binary) + os.pathsep + os.environ["PATH"],
             CALL_LOG=str(log), FAIL_CODE="1" if fail else "0",
+            INSTALLED=installed,
         )
         result = subprocess.run(
             ["zsh", str(ROOT / "scripts/vscode.zsh")],
@@ -47,6 +52,20 @@ class VSCodeSetupTests(unittest.TestCase):
         result, calls = self.run_setup("y\ny\n" + "n\n" * 9)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, ["--install-extension dbaeumer.vscode-eslint"])
+
+    def test_uppercase_y_accepts(self):
+        result, calls = self.run_setup("Y\nY\n" + "n\n" * 9)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, ["--install-extension dbaeumer.vscode-eslint"])
+
+    def test_installed_extensions_are_skipped_without_asking(self):
+        # The listed case differs from the script's, as Marketplace IDs may.
+        result, calls = self.run_setup(
+            "y\ny\n" + "n\n" * 8, installed="Dbaeumer.vscode-eslint",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("dbaeumer.vscode-eslint is already installed", result.stdout)
+        self.assertEqual(calls, ["--install-extension esbenp.prettier-vscode"])
 
     def test_failure_names_the_extension_and_stops(self):
         result, calls = self.run_setup("y\ny\n" + "y\n" * 9, fail=True)

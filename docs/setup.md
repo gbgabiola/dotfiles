@@ -157,7 +157,7 @@ Settings Sync doesn't install extensions inside WSL, where the extensions that
 work on files must run. From Ubuntu, run `zsh scripts/vscode.zsh` to install
 ESLint, Prettier, GitLens, npm and path IntelliSense, TypeScript Nightly,
 Markdown All in One, Live Server, Code Runner and WakaTime into VS Code's WSL
-server. It asks before each one.
+server. It skips the ones already installed and asks before each of the others.
 
 Without Settings Sync, install the Windows-side extensions from PowerShell:
 
