@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/gbgabiola/dotfiles/compare/v1.1.2...v1.2.0) (2026-12-21)
+
+
+### Features
+
+* **windows:** add a winget app list and Ubuntu tool notes ([#32](https://github.com/gbgabiola/dotfiles/issues/32)) ([5674809](https://github.com/gbgabiola/dotfiles/commit/56748094342c5279260ac57898fb47e4166d8478))
+
 ## [1.1.2](https://github.com/gbgabiola/dotfiles/compare/v1.1.1...v1.1.2) (2026-12-20)
 
 
