@@ -137,5 +137,22 @@ class DefaultTargetTests(unittest.TestCase):
         self.assertFalse(os.path.lexists(self.home / ".vimrc"))
 
 
+
+class SyncHelpTests(unittest.TestCase):
+    def test_help_names_every_default_target_and_argument(self):
+        result = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "sync.py"), "--help"],
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        help_text = " ".join(result.stdout.split())
+        defaults = help_text.partition("Without a source,")[2]
+        for source, _, _ in sync.default_targets():
+            self.assertIn(f"{source.name}/", defaults)
+        self.assertIn("git/ into ~/.config/git", defaults)
+        for argument in ("source", "destination", "backup"):
+            self.assertRegex(help_text, rf"\b{argument} \w", argument)
+
+
 if __name__ == "__main__":
     unittest.main()

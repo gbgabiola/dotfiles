@@ -151,12 +151,22 @@ def link_entries(source, destination, backup, prefix, dry_run):
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Without a source, home/ is linked into your home directory "
-        "and zsh/ into ~/.config/zsh.",
+        epilog="Without a source, home/ is linked into your home directory, "
+        "zsh/ into ~/.config/zsh and git/ into ~/.config/git.",
     )
-    parser.add_argument("source", nargs="?", type=Path)
-    parser.add_argument("destination", nargs="?", type=Path)
-    parser.add_argument("backup", nargs="?", type=Path, default=ROOT / "backup")
+    parser.add_argument(
+        "source", nargs="?", type=Path,
+        help="directory to link, relative to the checkout "
+        "(default: home/, zsh/ and git/)",
+    )
+    parser.add_argument(
+        "destination", nargs="?", type=Path,
+        help="directory to link it into (default: your home directory)",
+    )
+    parser.add_argument(
+        "backup", nargs="?", type=Path, default=ROOT / "backup",
+        help="where to save replaced files (default: backup/ in the checkout)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="preview without writing")
     args = parser.parse_args()
     backup = (ROOT / args.backup.expanduser()).resolve()
