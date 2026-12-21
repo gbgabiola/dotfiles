@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/gbgabiola/dotfiles/compare/v1.2.0...v1.3.0) (2026-12-21)
+
+
+### Features
+
+* **git:** add squash-merge defaults, a git main alias and a shortcuts reference ([#34](https://github.com/gbgabiola/dotfiles/issues/34)) ([be7ceea](https://github.com/gbgabiola/dotfiles/commit/be7ceea51944dc67904d64fa41a1fcce6341a675))
+
+
+### Bug Fixes
+
+* **vscode:** skip installed extensions and accept an uppercase Y ([#35](https://github.com/gbgabiola/dotfiles/issues/35)) ([8d9e7a4](https://github.com/gbgabiola/dotfiles/commit/8d9e7a4b53b825a2bb4980ec56c38064233c31e7))
+
 ## [1.2.0](https://github.com/gbgabiola/dotfiles/compare/v1.1.2...v1.2.0) (2026-12-21)
 
 
