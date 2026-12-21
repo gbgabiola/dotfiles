@@ -80,6 +80,16 @@ class GitConfigTests(unittest.TestCase):
         self.install()
         self.assertEqual(self.git("symbolic-ref", "--short", "HEAD"), (0, "main"))
 
+    def test_branches_stay_linear_and_tidy(self):
+        self.install()
+        expected = {
+            "fetch.prune": "true",
+            "pull.ff": "only",
+            "push.autoSetupRemote": "true",
+        }
+        for key, value in expected.items():
+            self.assertEqual(self.git("config", "--get", key), (0, value), key)
+
     def test_global_ignore_keeps_project_files_visible(self):
         self.install()
         ignored = [".env.local", "node_modules/", "Thumbs.db", "debug.log"]

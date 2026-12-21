@@ -84,3 +84,7 @@ settings override the shared ones. The installer creates `~/.gitconfig` as a
 regular file; without it, `git config --global` would write into the shared,
 linked file. `~/.config/git/ignore` is Git's default global ignore file, so it
 needs no `core.excludesFile`.
+
+The shared settings keep history linear for squash-merge workflows: `git pull`
+only fast-forwards, `git fetch` prunes branches deleted on the remote, and the
+first `git push` of a new branch sets its upstream.

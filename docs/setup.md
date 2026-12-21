@@ -43,6 +43,28 @@ that script, and existing installations are kept.
 - Aliases live in `zsh/aliases.zsh` and functions in `zsh/functions.zsh`. If
   you kept copies in `$ZSH_CUSTOM`, remove them so they don't load twice.
 
+### Shortcuts
+
+| Command                                | Does                                                               |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| `dev`, `hub`, `sandbox`                | Go to `~/dev`, `~/dev/github` or `~/dev/sandbox`                   |
+| `win`                                  | Go to your Windows user profile                                    |
+| `...`, `....`                          | Go up two or three directories                                     |
+| `s`, `s.`                              | Pick a directory below this one with fzf; `s.` includes hidden     |
+| `s/`, `s/x`                            | Pick any directory outside `/mnt/c`; `s/x` matches exactly         |
+| `s/w`, `s.p`, `s.m`                    | Pick a directory in the Windows profile, `~/pictures` or `~/music` |
+| `cpm <dir>`, `mvm <dir>`               | Pick files with fzf and copy or move them to `<dir>`               |
+| `vs <file>...`                         | Open each file in VS Code                                          |
+| `open <path>`                          | Open a file or folder with Windows                                 |
+| `cpwd`                                 | Copy the current path to the clipboard                             |
+| `dlf <path>`                           | Delete a file or directory permanently, after confirming           |
+| `l`, `ll`, `l.`, `ll.`                 | List files; `ll` shows details and `.` includes hidden files       |
+| `zconfig`, `zalias`, `zdir`, `zcustom` | Edit `.zshrc` or the aliases, or go to the Zsh or custom folder    |
+
+The Git aliases are in `git/config`. `git s` shows a short status, `git l` a
+graph of every branch, and `git main` switches to the default branch and pulls
+it, for example after a pull request is merged.
+
 ## Personalize this machine
 
 ### Zsh overrides

@@ -30,8 +30,9 @@
   cm = commit -m   # Commit message
   cam = commit -am # Add all files and commit with message
   s = status -sb   # Short status with current branch
-  master = !git checkout master && git pull --prune
-  develop = !git checkout develop && git pull --prune
+  # Switch to the remote's default branch (main, or master in older
+  # repositories) and pull it, for example after a pull request is merged.
+  main = "!f() { branch=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) || { git remote set-head origin --auto >/dev/null && branch=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD); } || return 1; git switch \"${branch#origin/}\" && git pull; }; f"
 
   # When doing "git git log" or some such, do not complain about "git"
   git = !git
@@ -69,8 +70,18 @@
   # How many lines in repo
   stat = !git ls-files -z | xargs -0 wc -l --
 
+[fetch]
+  # Drop remote-tracking branches deleted on the remote, such as merged ones.
+  prune = true
+
+[pull]
+  # Refuse to create merge commits; rebase or reset a diverged branch instead.
+  ff = only
+
 [push]
   default = current
+  # Set the upstream on the first push of a new branch.
+  autoSetupRemote = true
 
 # URL shorthands
 [url "git@github.com:"]
