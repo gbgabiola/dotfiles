@@ -8,7 +8,7 @@ if (( $# > 1 )) || [[ ! $python_version =~ '^3\.[0-9]+(\.[0-9]+)?$' ]]; then
   exit 2
 fi
 
-pyenv_version=v2.8.14
+pyenv_version=v2.9.1
 export PYENV_ROOT="${PYENV_ROOT:-$HOME/.pyenv}"
 
 if [[ -x "$PYENV_ROOT/bin/pyenv" ]]; then
