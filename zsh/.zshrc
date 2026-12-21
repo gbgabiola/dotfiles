@@ -116,10 +116,16 @@ fi
 # ------------------------------------------------------------------------------
 
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-# Resolving nvm's default alias at startup is slow. Put the pinned default on
-# PATH instead; change it with `nvm alias default <version>`.
+# Loading nvm.sh adds a few tenths of a second to every start, so put the
+# pinned default on PATH directly and load nvm the first time it runs. Change
+# the default with `nvm alias default <version>`.
 if [[ -s "$NVM_DIR/nvm.sh" ]]; then
-  source "$NVM_DIR/nvm.sh" --no-use
+  function nvm {
+    unfunction nvm
+    source "$NVM_DIR/nvm.sh" --no-use
+    [[ -r "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
+    nvm "$@"
+  }
   nvm_default_dir=
   if [[ -r "$NVM_DIR/alias/default" ]]; then
     nvm_default_dir="$NVM_DIR/versions/node/v$(<"$NVM_DIR/alias/default")"
@@ -132,7 +138,6 @@ if [[ -s "$NVM_DIR/nvm.sh" ]]; then
     nvm use --silent default >/dev/null 2>&1
   fi
   unset nvm_default_dir
-  [[ -r "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
 fi
 
 if [[ -d "$HOME/.local/share/pnpm" ]]; then

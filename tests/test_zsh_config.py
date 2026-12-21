@@ -98,16 +98,24 @@ class ZshConfigTests(unittest.TestCase):
         self.zsh("")
         self.assertEqual(self.calls(), ["powerlevel10k/powerlevel10k git zsh-autosuggestions"])
 
-    def test_nvm_puts_the_pinned_default_on_path_without_resolving_it(self):
+    def make_nvm(self):
         nvm = self.home / ".nvm"
         node = nvm / "versions/node/v1.2.3/bin/node"
         node.parent.mkdir(parents=True)
         node.write_text("#!/bin/sh\n")
         node.chmod(0o755)
         (nvm / "alias").mkdir()
-        (nvm / "nvm.sh").write_text('nvm() { print -r -- "nvm $*" >> "$CALL_LOG"; }\n')
+        (nvm / "nvm.sh").write_text(
+            'print -r -- "source $*" >> "$CALL_LOG"\n'
+            'nvm() { print -r -- "nvm $*" >> "$CALL_LOG"; }\n'
+        )
+        return nvm, node
+
+    def test_nvm_puts_the_pinned_default_on_path_without_resolving_it(self):
+        nvm, node = self.make_nvm()
+        loaded = ["source --no-use", "nvm use --silent default"]
         for alias, expected_calls in (("1.2.3", []), ("v1.2.3", []),
-                                      ("node", ["nvm use --silent default"])):
+                                      ("node", loaded)):
             with self.subTest(alias=alias):
                 self.log.unlink(missing_ok=True)
                 (nvm / "alias/default").write_text(alias)
@@ -115,6 +123,12 @@ class ZshConfigTests(unittest.TestCase):
                 self.assertEqual(self.calls(), expected_calls)
                 if not expected_calls:
                     self.assertEqual(output, [str(node)])
+
+    def test_nvm_loads_once_on_first_use(self):
+        nvm, _ = self.make_nvm()
+        (nvm / "alias/default").write_text("1.2.3")
+        self.zsh("nvm ls\nnvm current\n")
+        self.assertEqual(self.calls(), ["source --no-use", "nvm ls", "nvm current"])
 
     def test_win_detects_and_caches_the_windows_profile(self):
         windows_home = self.home / "windows home"
