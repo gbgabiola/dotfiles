@@ -79,6 +79,20 @@ git config --global user.email "you@example.com"
 | `zsh scripts/vscode.zsh`    | VS Code extensions you choose, inside WSL               |
 | `zsh scripts/bootstrap.zsh` | Runs the Zsh, Node.js and VS Code scripts in that order |
 
+### Command-line tools
+
+The Node.js script downloads nvm with curl, and npm packages with native code
+build with the compilers in build-essential:
+
+```sh
+sudo apt install build-essential curl
+```
+
+Install GitHub CLI from
+[its apt repository](https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian);
+Ubuntu's own `gh` package is far behind. Install database servers per project
+when one needs them.
+
 ### Node.js
 
 `scripts/nodejs.zsh` pins the nvm release near its top. New Zsh sessions put
