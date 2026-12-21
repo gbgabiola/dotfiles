@@ -116,6 +116,17 @@ class ZshConfigTests(unittest.TestCase):
                 if not expected_calls:
                     self.assertEqual(output, [str(node)])
 
+    def test_dotup_runs_the_checkout_updater_from_anywhere(self):
+        checkout = self.home / "dotfiles checkout"
+        (checkout / "scripts").mkdir(parents=True)
+        (checkout / "scripts/update.zsh").write_text(
+            'print -r -- "update ${0:A:h:h} $PWD" >> "$CALL_LOG"\n'
+        )
+        elsewhere = self.home / "elsewhere"
+        elsewhere.mkdir()
+        self.zsh(f'cd "{elsewhere}"\neval dotup\n', setup=f'export DOTFILES="{checkout}"\n')
+        self.assertEqual(self.calls(), [f"update {checkout} {elsewhere}"])
+
     def test_win_detects_and_caches_the_windows_profile(self):
         windows_home = self.home / "windows home"
         windows_home.mkdir()

@@ -3,6 +3,8 @@ alias zconfig='vim ${ZDOTDIR}/.zshrc'
 alias zalias='vim ${ZDOTDIR}/aliases.zsh'
 alias zdir='cd ${ZDOTDIR}'
 alias zcustom='cd ${ZSH_CUSTOM}'
+# Update the dotfiles from any directory
+alias dotup='zsh "$DOTFILES/scripts/update.zsh"'
 
 # Directories (win is a function in functions.zsh)
 alias dev='cd ~/dev'

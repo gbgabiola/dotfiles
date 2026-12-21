@@ -60,6 +60,7 @@ that script, and existing installations are kept.
 | `dlf <path>`                           | Delete a file or directory permanently, after confirming           |
 | `l`, `ll`, `l.`, `ll.`                 | List files; `ll` shows details and `.` includes hidden files       |
 | `zconfig`, `zalias`, `zdir`, `zcustom` | Edit `.zshrc` or the aliases, or go to the Zsh or custom folder    |
+| `dotup`                                | Update the dotfiles from any directory                             |
 
 The Git aliases are in `git/config`. `git s` shows a short status, `git l` a
 graph of every branch, and `git main` switches to the default branch and pulls
@@ -199,9 +200,10 @@ review updates in VS Code yourself.
 
 ## Update
 
-From the checkout, run `zsh scripts/update.zsh`. It requires a clean checkout
-with an upstream branch, pulls with `--ff-only` and reruns the installer.
-Update Ubuntu packages and language tools separately.
+Run `dotup` from any directory, or `zsh scripts/update.zsh` from the checkout.
+It requires a clean checkout with an upstream branch, pulls with `--ff-only`
+and reruns the installer. Update Ubuntu packages and language tools
+separately.
 
 ## Restore
 
