@@ -10,7 +10,7 @@ if [[ $answer != [yY] ]]; then
   exit 0
 fi
 
-nvm_version=v0.41.0
+nvm_version=v0.42.0
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 installer=$(mktemp)
 trap 'rm -f -- "$installer"' EXIT
