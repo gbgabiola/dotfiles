@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.4.0](https://github.com/gbgabiola/dotfiles/compare/v1.3.0...v1.4.0) (2026-12-21)
+
+
+### Features
+
+* **zsh:** add a dotup alias to update from any directory ([#39](https://github.com/gbgabiola/dotfiles/issues/39)) ([6bb2afa](https://github.com/gbgabiola/dotfiles/commit/6bb2afaae9cdaddf424fb569574be91c5420456e))
+
+
+### Bug Fixes
+
+* **sync:** name the Git target and arguments in the help ([#40](https://github.com/gbgabiola/dotfiles/issues/40)) ([7e56dc2](https://github.com/gbgabiola/dotfiles/commit/7e56dc2b58ad08456fe169cd93c824140eb3f6de))
+
+
+### Performance Improvements
+
+* **zsh:** load nvm on first use ([#38](https://github.com/gbgabiola/dotfiles/issues/38)) ([ec28cdd](https://github.com/gbgabiola/dotfiles/commit/ec28cdd118e441918c7f333859b8763f46a18cfa))
+
 ## [1.3.0](https://github.com/gbgabiola/dotfiles/compare/v1.2.0...v1.3.0) (2026-12-21)
 
 
