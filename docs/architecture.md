@@ -16,6 +16,7 @@ hand.
 | `etc/wsl.conf`          | WSL settings to merge into `/etc/wsl.conf`                                         |
 | `vscode/User/`          | VS Code settings and snippets to merge by hand                                     |
 | `windows-terminal/`     | Windows Terminal settings to merge by hand                                         |
+| `windows/winget.json`   | Windows apps to install with `winget import`                                       |
 | `install.sh`, `sync.py` | The installer                                                                      |
 | `restore.py`            | Restores a backup snapshot                                                         |
 | `tests/`                | Python `unittest` suite                                                            |

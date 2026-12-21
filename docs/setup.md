@@ -79,6 +79,20 @@ git config --global user.email "you@example.com"
 | `zsh scripts/vscode.zsh`    | VS Code extensions you choose, inside WSL               |
 | `zsh scripts/bootstrap.zsh` | Runs the Zsh, Node.js and VS Code scripts in that order |
 
+### Command-line tools
+
+The Node.js script downloads nvm with curl, and npm packages with native code
+build with the compilers in build-essential:
+
+```sh
+sudo apt install build-essential curl
+```
+
+Install GitHub CLI from
+[its apt repository](https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian);
+Ubuntu's own `gh` package is far behind. Install database servers per project
+when one needs them.
+
 ### Node.js
 
 `scripts/nodejs.zsh` pins the nvm release near its top. New Zsh sessions put
@@ -100,6 +114,24 @@ New Zsh sessions add pyenv's shims to `PATH`. Open a new shell and run the
 `pyenv shell`, add `eval "$(pyenv init - zsh)"` to `~/.localrc`.
 
 ## Windows
+
+### Apps
+
+`windows/winget.json` lists the Windows apps: WSL, Ubuntu, Windows Terminal,
+Git, VS Code, Sublime Text, Chrome, Postman, 7-Zip, IrfanView, Spotify and VLC.
+From the checkout in Ubuntu, install the missing ones with winget:
+
+```sh
+winget.exe import --import-file "$(wslpath -w windows/winget.json)" --no-upgrade
+```
+
+On a new Windows machine without Ubuntu, download the file from GitHub and run
+`winget import --import-file winget.json --no-upgrade` in PowerShell.
+`--no-upgrade` leaves installed apps at their current versions. To refresh the
+list from a machine, run `winget export` in PowerShell and keep the apps you
+want.
+
+### Settings
 
 These files are references to merge by hand; the installer doesn't apply them.
 
