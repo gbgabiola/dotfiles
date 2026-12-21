@@ -101,6 +101,24 @@ New Zsh sessions add pyenv's shims to `PATH`. Open a new shell and run the
 
 ## Windows
 
+### Apps
+
+`windows/winget.json` lists the Windows apps: WSL, Ubuntu, Windows Terminal,
+Git, VS Code, Sublime Text, Chrome, Postman, 7-Zip, IrfanView, Spotify and VLC.
+From the checkout in Ubuntu, install the missing ones with winget:
+
+```sh
+winget.exe import --import-file "$(wslpath -w windows/winget.json)" --no-upgrade
+```
+
+On a new Windows machine without Ubuntu, download the file from GitHub and run
+`winget import --import-file winget.json --no-upgrade` in PowerShell.
+`--no-upgrade` leaves installed apps at their current versions. To refresh the
+list from a machine, run `winget export` in PowerShell and keep the apps you
+want.
+
+### Settings
+
 These files are references to merge by hand; the installer doesn't apply them.
 
 | File                             | How to apply it                                                                                                                                                                               |
