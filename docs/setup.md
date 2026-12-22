@@ -85,12 +85,51 @@ git config --global user.name "Your Name"
 git config --global user.email "you@example.com"
 ```
 
+`zsh scripts/ssh.zsh` asks for these as well, together with SSH keys.
+
 - To sign commits, add `user.signingKey`, `commit.gpgSign` and `tag.gpgSign`
   there as well.
 - If it sets `core.excludesFile`, remove that setting to use the shared ignore
   patterns.
 - Remove any `GIT_AUTHOR_NAME` or `GIT_AUTHOR_EMAIL` exports from `~/.localrc`
   so they don't override Git's settings.
+
+### SSH keys and organizations
+
+Run `zsh scripts/ssh.zsh` to set up your personal Git identity and SSH key, then
+as many organizations as you need. For each organization it asks for:
+
+- a folder, such as `~/dev/work/acme`. Repositories inside it commit with that
+  organization's email.
+- an SSH key of its own, if it needs a separate account. Answer no when your
+  personal account already has access.
+- whether to sign its commits with that key.
+
+It only writes to your home directory, so no names, emails or keys end up in
+this repository:
+
+| File                                    | Holds                                                     |
+| --------------------------------------- | --------------------------------------------------------- |
+| `~/.ssh/id_ed25519`, `~/.ssh/id_<name>` | The personal and organization keys                        |
+| `~/.ssh/config.d/<host>-<name>.conf`    | The host alias that selects each key                      |
+| `~/.ssh/config`                         | One added `Include` line; the original is `config.backup` |
+| `<folder>/.gitconfig-<name>`            | The organization's email and signing key                  |
+| `~/.gitconfig`                          | Your default identity, and which folder uses which file   |
+
+Clone with the normal URL, such as `git@github.com:Acme/app.git`: Git switches
+to the right key from the organization name in it. Clone into the organization's
+folder so commits get the right email too. Check a repository with
+`git config user.email` and `git ls-remote --get-url`.
+
+- Add each public key the script prints to the matching account. GitHub needs it
+  added a second time as a signing key to mark commits as verified.
+- Rerun the script to add an organization later. It keeps keys, hosts and
+  identities that already exist, and can use an existing key file.
+- Azure DevOps only accepts RSA keys, so the script creates one for it. Use
+  `ssh.dev.azure.com` as the host.
+- With a passphrase, run `eval "$(ssh-agent -s)"` to type it once per session.
+- If a network blocks SSH, set `HostName ssh.github.com` and `Port 443` in the
+  GitHub files under `~/.ssh/config.d/`.
 
 ## Optional development tools
 
@@ -113,6 +152,7 @@ Each step also runs on its own:
 | `zsh scripts/python.zsh`  | pyenv and a Python version for projects that need one                     |
 | `zsh scripts/windows.zsh` | Each app in `windows/winget.json`, on WSL only                            |
 | `zsh scripts/vscode.zsh`  | Each VS Code extension to run inside WSL                                  |
+| `zsh scripts/ssh.zsh`     | Git identities and SSH keys, personal and per organization                |
 
 ### Command-line tools
 
