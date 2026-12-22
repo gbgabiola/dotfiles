@@ -53,7 +53,7 @@ on_start() {
   ask "Do you want to proceed with installation?" && read -r answer
   echo
   if [[ $answer != [yY] ]]; then
-    exit 1
+    exit 0
   fi
 }
 
@@ -106,6 +106,15 @@ code_install() {
   finish
 }
 
+# VS Code can't list pending updates, so ask once for all of them.
+code_update() {
+  (( $#installed )) || return 0
+  ask "Do you want to update the extensions that were already installed?" && read -r answer
+  if [[ $answer == [yY] ]]; then
+    code --update-extensions
+  fi
+}
+
 on_finish() {
   echo
   success "VSCode successfully configured!"
@@ -130,6 +139,8 @@ main() {
   code_install ritwickdey.liveserver
   code_install formulahendry.code-runner
   code_install wakatime.vscode-wakatime
+
+  code_update
 
   # Finish
   on_finish

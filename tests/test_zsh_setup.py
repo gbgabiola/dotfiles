@@ -55,7 +55,7 @@ class ZshSetupTests(unittest.TestCase):
                 self.assertEqual(list(self.home.iterdir()), [])
 
     def test_installs_pinned_releases_into_zdotdir(self):
-        result = self.run_setup("y\n")
+        result = self.run_setup("y\n" * 4)
         self.assertEqual(result.returncode, 0, result.stderr)
         custom = self.oh_my_zsh / "custom"
         self.assertEqual(self.calls(), [
@@ -70,12 +70,18 @@ class ZshSetupTests(unittest.TestCase):
             f"{custom}/plugins/zsh-syntax-highlighting",
         ])
 
-    def test_keeps_existing_installations(self):
-        (self.oh_my_zsh / "custom/plugins/zsh-autosuggestions").mkdir(parents=True)
-        result = self.run_setup("y\n")
+    def test_each_plugin_can_be_skipped(self):
+        result = self.run_setup("y\nn\ny\n\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(self.calls()), 2)
-        self.assertIn(f"Already installed: {self.oh_my_zsh}", result.stdout)
+        self.assertIn("zsh-autosuggestions", self.calls()[1])
+
+    def test_does_not_reinstall_existing_checkouts(self):
+        (self.oh_my_zsh / "custom/plugins/zsh-autosuggestions").mkdir(parents=True)
+        result = self.run_setup("y\n" * 2)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.calls()), 2)
+        self.assertIn("Already installed: oh-my-zsh", result.stdout)
         self.assertNotIn("zsh-autosuggestions", "".join(self.calls()))
 
 
