@@ -74,6 +74,19 @@ class DetectPlatformTests(PlatformTestCase):
         self.assertEqual(self.detect("linux-musl")[:4], ["linux", "0", "none", "Linux"])
         self.assertEqual(self.detect("freebsd15.0")[:4], ["other", "0", "none", "freebsd15.0"])
 
+    def test_missing_details_do_not_stop_a_strict_script(self):
+        for ostype, name in (("darwin25.0", "macOS"), ("linux-gnu", "Linux")):
+            with self.subTest(ostype=ostype):
+                result = subprocess.run(
+                    [ZSH, "-f", "-c",
+                     'set -eu; source "$1"; detect_platform "$2" /missing /missing\n'
+                     'print -r -- "$system_name"',
+                     "zsh", str(ROOT / "scripts/platform.zsh"), ostype],
+                    env={"PATH": str(self.binary)}, capture_output=True,
+                    text=True, timeout=10)
+                self.assertEqual((result.returncode, result.stdout.strip()), (0, name),
+                                 result.stderr)
+
 
 class InstallerHintTests(PlatformTestCase):
     def install(self, system, *commands):

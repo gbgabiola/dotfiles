@@ -17,7 +17,7 @@ detect_platform() {
   case $ostype in
     darwin*)
       os=macos package_manager=brew
-      system_name="macOS $(sw_vers -productVersion 2>/dev/null)"
+      system_name="macOS $(sw_vers -productVersion 2>/dev/null || true)"
       system_name=${system_name% } ;;
     linux*)
       os=linux
@@ -28,7 +28,7 @@ detect_platform() {
       fi
       system_name=${distribution[PRETTY_NAME]:-Linux}
       # Mint, Pop!_OS and others name the system they are based on in ID_LIKE.
-      if [[ " $distribution[ID] $distribution[ID_LIKE] " == *' '(debian|ubuntu)' '* ]]; then
+      if [[ " ${distribution[ID]:-} ${distribution[ID_LIKE]:-} " == *' '(debian|ubuntu)' '* ]]; then
         package_manager=apt
       fi
       if [[ -r $kernel && ${(L)"$(<"$kernel")"} == *microsoft* ]]; then
