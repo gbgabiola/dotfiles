@@ -1,14 +1,27 @@
 # Setup
 
-Run every command in Ubuntu as your regular user, not with `sudo`. On WSL,
-keep the checkout under your Linux home directory so the checkout and home
-directory share a filesystem.
+Run every command as your regular user, not with `sudo`. On WSL, run them in
+Ubuntu and keep the checkout under your Linux home directory, so the checkout
+and home directory share a filesystem.
 
 ## Install
+
+First install Git, Python 3 and Zsh. On Ubuntu and Debian:
 
 ```sh
 sudo apt update
 sudo apt install git python3 zsh
+```
+
+On macOS, which has Zsh:
+
+```sh
+xcode-select --install
+```
+
+Then link the dotfiles:
+
+```sh
 git clone https://github.com/gbgabiola/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
 bash install.sh --dry-run
@@ -38,8 +51,8 @@ installs use the theme and plugin releases pinned in that script.
 - Powerlevel10k needs a Nerd Font. Regenerate `zsh/.p10k.zsh` with
   `p10k configure`.
 - The `s`, `s.`, `s/` and related directory jumpers need fd and fzf
-  (`sudo apt install fd-find fzf`). fzf key bindings load from `~/.fzf.zsh`
-  when fzf is installed from its Git repository.
+  (`sudo apt install fd-find fzf`, or `brew install fd fzf` on macOS). fzf's
+  key bindings load however it was installed.
 - Aliases live in `zsh/aliases.zsh` and functions in `zsh/functions.zsh`. If
   you kept copies in `$ZSH_CUSTOM`, remove them so they don't load twice.
 
@@ -48,14 +61,14 @@ installs use the theme and plugin releases pinned in that script.
 | Command                                | Does                                                               |
 | -------------------------------------- | ------------------------------------------------------------------ |
 | `dev`, `hub`, `sandbox`                | Go to `~/dev`, `~/dev/github` or `~/dev/sandbox`                   |
-| `win`                                  | Go to your Windows user profile                                    |
+| `win`                                  | Go to your Windows user profile, on WSL                            |
 | `...`, `....`                          | Go up two or three directories                                     |
 | `s`, `s.`                              | Pick a directory below this one with fzf; `s.` includes hidden     |
 | `s/`, `s/x`                            | Pick any directory outside `/mnt/c`; `s/x` matches exactly         |
 | `s/w`, `s.p`, `s.m`                    | Pick a directory in the Windows profile, `~/pictures` or `~/music` |
 | `cpm <dir>`, `mvm <dir>`               | Pick files with fzf and copy or move them to `<dir>`               |
 | `vs <file>...`                         | Open each file in VS Code                                          |
-| `open <path>`                          | Open a file or folder with Windows                                 |
+| `open <path>`                          | Open a file or folder with the desktop, or with Windows on WSL     |
 | `cpwd`                                 | Copy the current path to the clipboard                             |
 | `dlf <path>`                           | Delete a file or directory permanently, after confirming           |
 | `l`, `ll`, `l.`, `ll.`                 | List files; `ll` shows details and `.` includes hidden files       |

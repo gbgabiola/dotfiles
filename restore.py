@@ -14,23 +14,28 @@ from sync import managed_link, target_for_snapshot
 
 def move_without_overwrite(source, destination):
     """Atomically move an entry only when its destination is absent."""
-    try:
-        rename = ctypes.CDLL(None, use_errno=True).renameat2
-    except AttributeError:
+    libc = ctypes.CDLL(None, use_errno=True)
+    paths = os.fsencode(source), os.fsencode(destination)
+    if hasattr(libc, "renameat2"):  # Linux
+        at_fdcwd = -100
+        rename_noreplace = 1
+        rename = libc.renameat2
+        rename.argtypes = [
+            ctypes.c_int, ctypes.c_char_p,
+            ctypes.c_int, ctypes.c_char_p, ctypes.c_uint,
+        ]
+        arguments = at_fdcwd, paths[0], at_fdcwd, paths[1], rename_noreplace
+    elif hasattr(libc, "renamex_np"):  # macOS
+        rename_excl = 4
+        rename = libc.renamex_np
+        rename.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+        arguments = *paths, rename_excl
+    else:
         raise OSError(
-            errno.ENOTSUP, "Safe restore requires Linux renameat2 support"
-        ) from None
-    rename.argtypes = [
-        ctypes.c_int, ctypes.c_char_p,
-        ctypes.c_int, ctypes.c_char_p, ctypes.c_uint,
-    ]
+            errno.ENOTSUP, "Safe restore requires Linux renameat2 or macOS renamex_np"
+        )
     rename.restype = ctypes.c_int
-    at_fdcwd = -100
-    rename_noreplace = 1
-    if rename(
-        at_fdcwd, os.fsencode(source),
-        at_fdcwd, os.fsencode(destination), rename_noreplace,
-    ) != 0:
+    if rename(*arguments) != 0:
         error = ctypes.get_errno()
         raise OSError(error, os.strerror(error), str(destination))
 

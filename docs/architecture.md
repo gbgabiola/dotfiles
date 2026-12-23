@@ -55,10 +55,10 @@ prefix names, consuming them from the snapshot.
 
 - It skips any destination that is neither missing nor still linked to this
   checkout.
-- Moves are atomic no-replace renames, so restore needs Linux, and the
-  snapshot and destination must share a filesystem. If another process creates
-  or replaces a destination meanwhile, the backup is kept and restore reports
-  an error.
+- Moves are atomic no-replace renames (`renameat2` on Linux, `renamex_np` on
+  macOS), and the snapshot and destination must share a filesystem. If another
+  process creates or replaces a destination meanwhile, the backup is kept and
+  restore reports an error.
 - Before moving a managed link it prints a temporary recovery path. If rollback
   can't put that entry back, the entry stays at the printed path beside the
   snapshot. Inspect both paths before resolving the conflict and retrying, and
@@ -73,9 +73,20 @@ prefix names, consuming them from the snapshot.
    prompt, adds the installed language tools, loads fzf, the aliases and
    functions, and reads `~/.localrc` last.
 
+`.zshrc` adds Homebrew's folder on Apple Silicon Macs. fzf's key bindings load
+from its Git repository, Homebrew or apt, whichever is found first. `open` runs
+Explorer on WSL and `xdg-open` on other Linux systems; macOS keeps its own.
+
 Language tools are kept off the startup path: nvm's default version goes on
 `PATH` without resolving aliases, pyenv's shims are added without a rehash, and
 rbenv's shell integration loads the first time `rbenv` runs.
+
+## System detection
+
+`scripts/platform.zsh` tells the setup scripts which system they run on: macOS
+or Linux, whether it is WSL, its name, and its package manager. Distributions
+based on Debian or Ubuntu are recognized by `ID_LIKE` in `/etc/os-release`.
+Any other distribution keeps its name and has no package manager here.
 
 ## Git settings
 

@@ -6,9 +6,10 @@
 set -e
 umask 077
 source "${0:A:h}/prompt.zsh"
+source "${0:A:h}/platform.zsh"
 
 if ! command -v ssh-keygen >/dev/null 2>&1; then
-  print -u2 'ssh-keygen is required. On Ubuntu, install it with: sudo apt install openssh-client'
+  print -u2 -r -- "ssh-keygen is required. $(install_hint 'sudo apt install openssh-client' 'brew install openssh')"
   exit 1
 fi
 

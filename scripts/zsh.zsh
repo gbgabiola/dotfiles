@@ -5,9 +5,10 @@
 set -e
 
 source "${0:A:h}/prompt.zsh"
+source "${0:A:h}/platform.zsh"
 
 if ! command -v git >/dev/null 2>&1; then
-  print -u2 'Git is required. On Ubuntu, install it with: sudo apt install git'
+  print -u2 -r -- "Git is required. $(install_hint 'sudo apt install git' 'xcode-select --install')"
   exit 1
 fi
 

@@ -16,7 +16,7 @@ class RestoreTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="restore-test-")
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         self.source = self.root / "source"
         self.destination = self.root / "home with spaces"
         self.snapshot = self.root / "backup" / "sync-test"
@@ -208,6 +208,15 @@ class RestoreTests(unittest.TestCase):
         self.assertEqual(self.saved.read_text(), "backup")
         self.assertEqual(os.readlink(self.target), previous_link)
         self.assertEqual(list(self.snapshot.parent.iterdir()), [self.snapshot])
+
+    def test_macos_move_never_replaces_existing_entries(self):
+        class Library:
+            renamex_np = mock.Mock(return_value=0)
+
+        with mock.patch.object(restore.ctypes, "CDLL", return_value=Library()):
+            restore.move_without_overwrite(Path("/from"), Path("/to"))
+        rename_excl = 4  # From macOS's <stdio.h>.
+        Library.renamex_np.assert_called_once_with(b"/from", b"/to", rename_excl)
 
     def test_atomic_move_never_replaces_existing_entries(self):
         self.saved.write_text("backup")

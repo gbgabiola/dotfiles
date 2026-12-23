@@ -76,17 +76,20 @@ function s. {
   [[ -n $result ]] && cd -- "$result"
 }
 
+# Skip Windows drives under WSL and the second copy of the disk on macOS.
+_root_excludes=(-E /mnt/c -E /System/Volumes)
+
 # Root super cd
 function s/ {
   local result
-  result=$(fd -t d -E /mnt/c . / | fzf $1)
+  result=$(fd -t d $_root_excludes . / | fzf $1)
   [[ -n $result ]] && cd -- "$result"
 }
 
 # Root super cd exact
 function s/x {
   local result
-  result=$(fd -t d -E /mnt/c . / | fzf -e $1)
+  result=$(fd -t d $_root_excludes . / | fzf -e $1)
   [[ -n $result ]] && cd -- "$result"
 }
 

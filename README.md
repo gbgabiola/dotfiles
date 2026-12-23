@@ -4,22 +4,38 @@
 [![Latest release](https://img.shields.io/github/v/release/gbgabiola/dotfiles?color=006a60)](https://github.com/gbgabiola/dotfiles/releases/latest)
 [![README views](https://hits.sh/github.com/gbgabiola/dotfiles.svg?label=README%20views&color=006a60)](https://hits.sh/github.com/gbgabiola/dotfiles/)
 
-Personal shell, Git, editor, and terminal settings for Ubuntu on WSL 2. Native
-Ubuntu uses the same Linux setup. macOS and other Linux distributions are
-untested.
+Personal shell, Git, editor, and terminal settings for Ubuntu on WSL 2, which
+also work on macOS and Debian-based Linux.
 
 A small Python installer links the Zsh (oh-my-zsh and Powerlevel10k), Git and
 Vim settings into place. The VS Code, Windows Terminal and WSL settings are
 references to merge by hand.
 
+## Supported systems
+
+| System                              | Shell, Git and Vim settings | Optional tools menu    |
+| ----------------------------------- | --------------------------- | ---------------------- |
+| Ubuntu on WSL 2                     | Yes                         | Yes, with Windows apps |
+| Ubuntu, Debian and similar          | Yes                         | Untested               |
+| macOS                               | Yes                         | Not yet                |
+| Other Linux distributions           | Untested                    | Not yet                |
+
+On Windows, use WSL.
+
 ## Quick start
 
-Run these commands in Ubuntu as your regular user, with the checkout under your
-Linux home directory:
+Install Git, Python 3 and Zsh. On Ubuntu and Debian, including WSL:
 
 ```sh
 sudo apt update
 sudo apt install git python3 zsh
+```
+
+macOS has Zsh; `xcode-select --install` adds Git and Python 3.
+
+Then, as your regular user and with the checkout under your home directory:
+
+```sh
 git clone https://github.com/gbgabiola/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
 bash install.sh --dry-run
