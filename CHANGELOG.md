@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.1](https://github.com/gbgabiola/dotfiles/compare/v1.6.0...v1.6.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **scripts:** skip unknown versions when selecting all ([#47](https://github.com/gbgabiola/dotfiles/issues/47)) ([2af102c](https://github.com/gbgabiola/dotfiles/commit/2af102c02e21daa7125eba4a8e915d7869537783))
+
 ## [1.6.0](https://github.com/gbgabiola/dotfiles/compare/v1.5.0...v1.6.0) (2026-12-23)
 
 
