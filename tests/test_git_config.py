@@ -18,10 +18,10 @@ class GitConfigTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="git-config-")
         self.addCleanup(temporary.cleanup)
-        self.home = Path(temporary.name) / "home"
+        self.home = Path(temporary.name).resolve() / "home"
         self.home.mkdir()
         # Link a copy, so a write through ~/.config/git can't reach this checkout.
-        self.checkout = Path(temporary.name) / "checkout"
+        self.checkout = Path(temporary.name).resolve() / "checkout"
         shutil.copytree(
             ROOT, self.checkout,
             ignore=shutil.ignore_patterns(".git", "__pycache__", "backup"),
@@ -32,7 +32,7 @@ class GitConfigTests(unittest.TestCase):
             and key not in {"XDG_CONFIG_HOME", "ZDOTDIR"}
         }
         self.environment.update(HOME=str(self.home), GIT_CONFIG_NOSYSTEM="1")
-        self.repository = Path(temporary.name) / "repository"
+        self.repository = Path(temporary.name).resolve() / "repository"
         self.repository.mkdir()
 
     def install(self):

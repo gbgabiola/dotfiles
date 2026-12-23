@@ -30,3 +30,37 @@ jobs:
           done
       - name: Run regression tests
         run: python3 -B -m unittest discover -s tests -v
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Check shell syntax
+        run: |
+          /bin/bash -n install.sh
+          for file in home/.zshenv zsh/.zshenv zsh/.zshrc zsh/*.zsh scripts/*.zsh; do
+            /bin/zsh -n "$file"
+          done
+      - name: Run regression tests
+        run: python3 -B -m unittest discover -s tests -v
+
+  debian:
+    runs-on: ubuntu-24.04
+    container: debian:stable
+    timeout-minutes: 15
+    steps:
+      # Git must be there before the checkout for a full clone.
+      - name: Install test prerequisites
+        run: apt-get update && apt-get install -y ca-certificates git python3 sudo vim zsh
+      - name: Check out repository
+        uses: actions/checkout@v7
+      # The installer refuses to run as root, the container's default user.
+      - name: Add a regular user
+        run: |
+          useradd --create-home tester
+          echo 'tester ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/tester
+          chown -R tester .
+      - name: Run regression tests
+        run: sudo -u tester -H python3 -B -m unittest discover -s tests -v

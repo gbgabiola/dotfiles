@@ -14,7 +14,7 @@ class InstallUpdateTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="dotfiles integration ")
         self.addCleanup(temporary.cleanup)
-        self.directory = Path(temporary.name)
+        self.directory = Path(temporary.name).resolve()
         self.home = self.directory / "home"
         self.home.mkdir()
         self.environment = {

@@ -8,6 +8,8 @@ Clone the repository and install the tools the tests use:
 sudo apt install bash git python3 vim zsh
 ```
 
+macOS has all of them after `xcode-select --install`.
+
 The repository has no package manager or build step. Python 3, Bash and Zsh
 run everything.
 

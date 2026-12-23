@@ -19,7 +19,7 @@ class SyncPathTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="sync paths ")
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         self.source = self.root / "source"
         self.source.mkdir()
         (self.source / "config").write_text("shared configuration")
@@ -79,7 +79,7 @@ class DefaultTargetTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="sync targets ")
         self.addCleanup(temporary.cleanup)
-        root = Path(temporary.name)
+        root = Path(temporary.name).resolve()
         self.checkout = root / "checkout"
         self.home = root / "home"
         for directory in (self.checkout / "home", self.checkout / "zsh",
