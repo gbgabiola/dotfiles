@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0](https://github.com/gbgabiola/dotfiles/compare/v1.4.0...v1.5.0) (2026-12-23)
+
+
+### Features
+
+* **scripts:** ask before installing or updating each tool ([#42](https://github.com/gbgabiola/dotfiles/issues/42)) ([52adf8f](https://github.com/gbgabiola/dotfiles/commit/52adf8fb87dd692eba8225809112def39c35337e))
+* **scripts:** set up SSH keys and Git identities per organization ([#43](https://github.com/gbgabiola/dotfiles/issues/43)) ([0316317](https://github.com/gbgabiola/dotfiles/commit/0316317bb4f4de8788bca66a4146caef4e01d68e))
+
 ## [1.4.0](https://github.com/gbgabiola/dotfiles/compare/v1.3.0...v1.4.0) (2026-12-21)
 
 
