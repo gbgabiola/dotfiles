@@ -829,11 +829,12 @@ show_options() {
 }
 
 # Select everything in the step that can be, or clear it when it already is.
+# Leave out tools whose version is unknown, as they may be up to date already.
 toggle_all() {
   local id
   local -a open
   for id in $items; do
-    [[ $state[$id] == ok || -n $removes[$id] ]] && continue
+    [[ $state[$id] == (ok|unknown) || -n $removes[$id] ]] && continue
     missing_needs $id
     chosen $id || (( $#reply )) || open+=($id)
   done
@@ -844,7 +845,7 @@ toggle_all() {
   fi
   # Selecting one tool can unlock the next, so check them all in order.
   for id in $items; do
-    [[ $state[$id] == ok || -n $removes[$id] ]] && continue
+    [[ $state[$id] == (ok|unknown) || -n $removes[$id] ]] && continue
     missing_needs $id
     chosen $id || (( $#reply )) || toggle $id
   done

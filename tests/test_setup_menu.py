@@ -196,6 +196,19 @@ class SetupMenuTests(unittest.TestCase):
             "tool install pyenv", "tool install python 3.15.3",
         ])
 
+    def test_selecting_all_skips_tools_with_an_unknown_version(self):
+        self.start(
+            "Git.Git\t2.50.0\tupdate\t2.51.0\t\n"
+            "SublimeHQ.SublimeText.4\tyes\tunknown\t4.0.0\t\n")
+        self.press("a")
+        self.assertIn("update", self.line("Git for Windows"))
+        self.assertIn("4.0.0 available", self.line("Sublime Text"))
+        self.assertIn("1 selected", self.screen())
+        self.press("a")
+        self.assertIn("0 selected", self.screen())
+        self.press(DOWN, SPACE)
+        self.assertIn("update", self.line("Sublime Text"))
+
     # --- Versions ---
 
     def test_updating_node_makes_it_the_default_and_carries_packages(self):
