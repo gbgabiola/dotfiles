@@ -28,10 +28,10 @@ zsh scripts/bootstrap.zsh
 ```
 
 The installer asks before replacing an existing file and keeps the original in
-`backup/`. `bootstrap.zsh` then goes through the optional tools, asking whether
-to install each missing one and update each outdated one. It ends with your Git
-identity and SSH keys, for a personal account and any organizations. See
-[Setup](docs/setup.md).
+`backup/`. `bootstrap.zsh` then opens a menu of the optional tools, with the
+version you have of each, to install, update, switch or uninstall them. Its last
+step sets up your Git identity and SSH keys, for a personal account and any
+organizations. See [Setup](docs/setup.md).
 
 ## Commands
 
@@ -40,7 +40,7 @@ identity and SSH keys, for a personal account and any organizations. See
 | `bash install.sh`                             | Link the dotfiles; `--dry-run` previews the changes        |
 | `dotup`, or `zsh scripts/update.zsh`          | Pull the checkout with `--ff-only` and rerun the installer |
 | `python3 restore.py backup/sync-…`            | Put back the files a sync replaced                         |
-| `zsh scripts/bootstrap.zsh`                   | Choose which optional tools to install or update           |
+| `zsh scripts/bootstrap.zsh`                   | Install, update, switch or uninstall the optional tools    |
 | `zsh scripts/ssh.zsh`                         | Set up Git identities and SSH keys per organization        |
 | `python3 -B -m unittest discover -s tests -v` | Run the tests                                              |
 
