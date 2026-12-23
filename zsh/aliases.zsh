@@ -10,9 +10,15 @@ alias dotup='zsh "$DOTFILES/scripts/update.zsh"'
 alias dev='cd ~/dev'
 alias hub='cd ~/dev/github'
 alias sandbox='cd ~/dev/sandbox'
-alias open='explorer.exe'
 alias ...='cd ../../'
 alias ....='cd ../../../'
+
+# Open files and folders with the desktop. macOS has its own open command.
+if [[ -n $WSL_DISTRO_NAME ]]; then
+  alias open='explorer.exe'
+elif [[ $OSTYPE == linux* ]] && command -v xdg-open >/dev/null; then
+  alias open='xdg-open'
+fi
 
 # Listing
 alias cls='clear'

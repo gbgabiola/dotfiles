@@ -119,7 +119,8 @@ class GitAliasTests(unittest.TestCase):
         result = self.git("stat")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
-        self.assertEqual(result.stdout.strip(), "0")
+        # Without input, xargs runs wc once on Linux and not at all on macOS.
+        self.assertIn(result.stdout.strip(), ("0", ""))
 
     def test_stat_handles_a_single_tracked_file(self):
         (self.repository / "ordinary.txt").write_text("one\ntwo\nthree\n")

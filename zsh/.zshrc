@@ -24,6 +24,11 @@ HISTFILE="$ZDOTDIR/.zsh_history"
 
 # Zsh ties the path array to PATH. Keep the first occurrence of each entry.
 typeset -U path
+# Homebrew's folder on Apple Silicon Macs isn't on PATH by default.
+if [[ -x /opt/homebrew/bin/brew ]]; then
+  path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
+  fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
+fi
 for dir in "$HOME/.npm-global/bin" "$HOME/.local/bin" "$HOME/.bin"; do
   [[ -d "$dir" ]] && path=("$dir" $path)
 done
@@ -140,10 +145,14 @@ if [[ -s "$NVM_DIR/nvm.sh" ]]; then
   unset nvm_default_dir
 fi
 
-if [[ -d "$HOME/.local/share/pnpm" ]]; then
-  export PNPM_HOME="$HOME/.local/share/pnpm"
-  path=("$PNPM_HOME/bin" $path)
-fi
+# pnpm's folder on Linux, then on macOS.
+for dir in "$HOME/.local/share/pnpm" "$HOME/Library/pnpm"; do
+  if [[ -d "$dir" ]]; then
+    export PNPM_HOME="$dir"
+    path=("$PNPM_HOME/bin" $path)
+  fi
+done
+unset dir
 
 # pyenv: the same PATH entries as `pyenv init --path`, without its rehash on
 # every start. pip installs rehash on their own.
@@ -169,7 +178,18 @@ fi
 # Search tools, aliases and functions
 # ------------------------------------------------------------------------------
 
-[[ -r "$HOME/.fzf.zsh" ]] && source "$HOME/.fzf.zsh"
+# fzf's key bindings, from its Git repository, Homebrew or apt.
+if [[ -r "$HOME/.fzf.zsh" ]]; then
+  source "$HOME/.fzf.zsh"
+else
+  for dir in /opt/homebrew/opt/fzf/shell /usr/local/opt/fzf/shell /usr/share/doc/fzf/examples; do
+    [[ -r "$dir/key-bindings.zsh" ]] || continue
+    source "$dir/key-bindings.zsh"
+    [[ -r "$dir/completion.zsh" ]] && source "$dir/completion.zsh"
+    break
+  done
+  unset dir
+fi
 export FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS
 --color fg:242,bg:233,hl:65,fg+:15,bg+:234,hl+:108
 --color info:108,prompt:109,spinner:108,pointer:168,marker:168

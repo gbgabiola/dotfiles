@@ -16,12 +16,12 @@ class ZshConfigTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="zsh config ")
         self.addCleanup(temporary.cleanup)
-        self.home = Path(temporary.name) / "home"
+        self.home = Path(temporary.name).resolve() / "home"
         self.home.mkdir()
         self.zdotdir = self.home / ".config/zsh"
-        self.stubs = Path(temporary.name) / "bin"
+        self.stubs = Path(temporary.name).resolve() / "bin"
         self.stubs.mkdir()
-        self.log = Path(temporary.name) / "calls"
+        self.log = Path(temporary.name).resolve() / "calls"
         self.environment = {
             "HOME": str(self.home),
             "PATH": os.pathsep.join([str(self.stubs), "/usr/bin", "/bin"]),
@@ -139,6 +139,23 @@ class ZshConfigTests(unittest.TestCase):
         self.assertEqual(output, [str(windows_home)] * 2)
         self.assertEqual(self.calls(), ["cmd.exe", "C:\\Users\\tester"])
 
+    def test_open_uses_each_systems_own_command(self):
+        self.stub("xdg-open", "")
+        for system, expected in (
+            ("OSTYPE=linux-gnu WSL_DISTRO_NAME=Ubuntu", "open=explorer.exe"),
+            ("OSTYPE=linux-gnu WSL_DISTRO_NAME=", "open=xdg-open"),
+            ("OSTYPE=darwin25.0 WSL_DISTRO_NAME=", "no alias"),
+        ):
+            with self.subTest(system=system):
+                output = self.zsh("alias open || print 'no alias'\n", setup=f"{system}\n")
+                self.assertEqual(output, [expected])
+
+    def test_pnpm_is_found_in_its_macos_folder(self):
+        (self.home / "Library/pnpm").mkdir(parents=True)
+        self.assertEqual(
+            self.zsh('print -rl -- "$PNPM_HOME" "$path[1]"\n'),
+            [f"{self.home}/Library/pnpm", f"{self.home}/Library/pnpm/bin"])
+
     def test_fuzzy_cd_stays_put_when_cancelled(self):
         target = self.home / "project with spaces"
         target.mkdir()
@@ -188,7 +205,6 @@ class ZshConfigTests(unittest.TestCase):
         ])
         self.assertEqual(self.calls(), ["rbenv init - --no-rehash zsh"])
 
-
     def test_dotup_runs_the_checkout_updater_from_anywhere(self):
         checkout = self.home / "dotfiles checkout"
         (checkout / "scripts").mkdir(parents=True)
@@ -199,6 +215,7 @@ class ZshConfigTests(unittest.TestCase):
         elsewhere.mkdir()
         self.zsh(f'cd "{elsewhere}"\neval dotup\n', setup=f'export DOTFILES="{checkout}"\n')
         self.assertEqual(self.calls(), [f"update {checkout} {elsewhere}"])
+
 
 if __name__ == "__main__":
     unittest.main()

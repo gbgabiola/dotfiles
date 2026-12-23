@@ -25,15 +25,16 @@ to date with `main` before merging.
 
 ## Continuous integration
 
-| Workflow                              | Runs on                               | Job              |
-| ------------------------------------- | ------------------------------------- | ---------------- |
-| **Dotfiles validation** (`ci.yml`)    | Pull requests to and pushes to `main` | `validate`       |
-| **Pull request** (`pull-request.yml`) | Pull request title and commit changes | `title`          |
-| **Release** (`release.yml`)           | Pushes to `main`                      | `release-please` |
+| Workflow                              | Runs on                               | Job                           |
+| ------------------------------------- | ------------------------------------- | ----------------------------- |
+| **Dotfiles validation** (`ci.yml`)    | Pull requests to and pushes to `main` | `validate`, `macos`, `debian` |
+| **Pull request** (`pull-request.yml`) | Pull request title and commit changes | `title`                       |
+| **Release** (`release.yml`)           | Pushes to `main`                      | `release-please`              |
 
 `validate` installs Vim and Zsh on Ubuntu 24.04, checks the shell syntax of the
-installer and Zsh files, and runs the test suite. `title` checks that
-the pull request title follows Conventional Commits. Both are required checks.
+installer and Zsh files, and runs the test suite. `macos` and `debian` do the
+same on macOS and in a Debian container. `title` checks that the pull request
+title follows Conventional Commits. `validate` and `title` are required checks.
 
 ## Versions
 
