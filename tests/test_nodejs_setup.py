@@ -1,4 +1,4 @@
-"""Check the Node.js setup prompt without downloading nvm or Node.js."""
+"""Check the Node.js setup prompts without downloading nvm or Node.js."""
 import os
 from pathlib import Path
 import shutil
@@ -47,6 +47,53 @@ class NodeSetupTests(unittest.TestCase):
         result = self.run_setup("")
         self.assertEqual(result.returncode, 1)
         self.assertIn("No answer received", result.stderr)
+
+    def run_with_nvm(self, answers, default="N/A", installed=()):
+        """Run with a stub nvm whose newest LTS release is v2.0.0."""
+        temporary = tempfile.TemporaryDirectory(prefix="nodejs-setup-")
+        self.addCleanup(temporary.cleanup)
+        nvm_dir = Path(temporary.name)
+        log = nvm_dir / "calls"
+        (nvm_dir / "nvm.sh").write_text(
+            f'installed=({" ".join(installed)})\n'
+            'nvm() {\n'
+            '  case "$1 $2" in\n'
+            '    "version-remote --lts") echo v2.0.0 ;;\n'
+            f'    "version default") echo "{default}" ;;\n'
+            '    version*) (( ${installed[(Ie)$2]} )) && echo "$2" || echo N/A ;;\n'
+            '    *) echo "$*" >> "$NVM_DIR/calls" ;;\n'
+            '  esac\n'
+            '}\n'
+        )
+        result = subprocess.run(
+            ["zsh", str(ROOT / "scripts/nodejs.zsh")],
+            input=answers, text=True, capture_output=True,
+            env=dict(os.environ, NVM_DIR=str(nvm_dir)), timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Already installed: nvm", result.stdout)
+        return result, log.read_text().splitlines() if log.exists() else []
+
+    def test_node_is_offered_separately_from_nvm(self):
+        for answer, calls in (("n\n", []), ("y\n", ["install v2.0.0"])):
+            with self.subTest(answer=answer):
+                self.assertEqual(self.run_with_nvm(answer)[1], calls)
+
+    def test_current_lts_is_not_offered(self):
+        result, calls = self.run_with_nvm("", "v2.0.0", ["v2.0.0"])
+        self.assertIn("Up to date: Node.js LTS v2.0.0", result.stdout)
+        self.assertEqual(calls, [])
+
+    def test_newer_lts_becomes_the_default_only_when_accepted(self):
+        for answers, calls in (
+            ("n\n", []),
+            ("y\nn\n", ["install v2.0.0"]),
+            ("y\ny\n", ["install v2.0.0", "alias default 2.0.0"]),
+        ):
+            with self.subTest(answers=answers):
+                result, made = self.run_with_nvm(answers, "v1.0.0", ["v1.0.0"])
+                self.assertIn("next to your default, v1.0.0?", result.stdout)
+                self.assertEqual(made, calls)
 
 
 if __name__ == "__main__":

@@ -45,7 +45,7 @@ class VSCodeSetupTests(unittest.TestCase):
 
     def test_declining_setup_installs_nothing(self):
         result, calls = self.run_setup("n\n")
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, [])
 
     def test_only_accepted_extensions_are_installed(self):
@@ -61,11 +61,20 @@ class VSCodeSetupTests(unittest.TestCase):
     def test_installed_extensions_are_skipped_without_asking(self):
         # The listed case differs from the script's, as Marketplace IDs may.
         result, calls = self.run_setup(
-            "y\ny\n" + "n\n" * 8, installed="Dbaeumer.vscode-eslint",
+            "y\ny\n" + "n\n" * 9, installed="Dbaeumer.vscode-eslint",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("dbaeumer.vscode-eslint is already installed", result.stdout)
         self.assertEqual(calls, ["--install-extension esbenp.prettier-vscode"])
+
+    def test_installed_extensions_are_updated_only_when_accepted(self):
+        for answer, updates in (("n\n", []), ("y\n", ["--update-extensions"])):
+            with self.subTest(answer=answer):
+                result, calls = self.run_setup(
+                    "y\n" + "n\n" * 9 + answer, installed="dbaeumer.vscode-eslint",
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(calls, updates)
 
     def test_failure_names_the_extension_and_stops(self):
         result, calls = self.run_setup("y\ny\n" + "y\n" * 9, fail=True)

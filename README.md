@@ -24,24 +24,23 @@ git clone https://github.com/gbgabiola/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
 bash install.sh --dry-run
 bash install.sh
+zsh scripts/bootstrap.zsh
 ```
 
 The installer asks before replacing an existing file and keeps the original in
-`backup/`. Then set your Git identity in `~/.gitconfig` and, optionally,
-install oh-my-zsh and the prompt with `zsh scripts/zsh.zsh`. See
-[Setup](docs/setup.md).
+`backup/`. `bootstrap.zsh` then goes through the optional tools, asking whether
+to install each missing one and update each outdated one. Set your Git identity
+in `~/.gitconfig` afterwards. See [Setup](docs/setup.md).
 
 ## Commands
 
-| Command                                            | Purpose                                                    |
-| -------------------------------------------------- | ---------------------------------------------------------- |
-| `bash install.sh`                                  | Link the dotfiles; `--dry-run` previews the changes        |
-| `dotup`, or `zsh scripts/update.zsh`               | Pull the checkout with `--ff-only` and rerun the installer |
-| `python3 restore.py backup/sync-…`                 | Put back the files a sync replaced                         |
-| `zsh scripts/zsh.zsh`                              | Install oh-my-zsh, Powerlevel10k and the Zsh plugins       |
-| `zsh scripts/nodejs.zsh`, `zsh scripts/python.zsh` | Install Node.js with nvm, or Python with pyenv             |
-| `zsh scripts/vscode.zsh`                           | Choose VS Code extensions to install inside WSL            |
-| `python3 -B -m unittest discover -s tests -v`      | Run the tests                                              |
+| Command                                       | Purpose                                                    |
+| --------------------------------------------- | ---------------------------------------------------------- |
+| `bash install.sh`                             | Link the dotfiles; `--dry-run` previews the changes        |
+| `dotup`, or `zsh scripts/update.zsh`          | Pull the checkout with `--ff-only` and rerun the installer |
+| `python3 restore.py backup/sync-…`            | Put back the files a sync replaced                         |
+| `zsh scripts/bootstrap.zsh`                   | Choose which optional tools to install or update           |
+| `python3 -B -m unittest discover -s tests -v` | Run the tests                                              |
 
 See [Setup](docs/setup.md) for every script and [Development](docs/development.md)
 for the tests.

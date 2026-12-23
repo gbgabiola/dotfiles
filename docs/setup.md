@@ -31,9 +31,9 @@ zsh-syntax-highlighting, and loads nvm, pnpm, pyenv, rbenv, autojump and fzf
 when they are installed. Without oh-my-zsh it falls back to plain Zsh
 completion.
 
-Run `zsh scripts/zsh.zsh` to install oh-my-zsh, Powerlevel10k and the plugins
-into `~/.config/zsh/oh-my-zsh`. The theme and plugin releases are pinned in
-that script, and existing installations are kept.
+Run `zsh scripts/zsh.zsh` to choose which of oh-my-zsh, Powerlevel10k and the
+plugins to install into `~/.config/zsh/oh-my-zsh`, or to update them. New
+installs use the theme and plugin releases pinned in that script.
 
 - Powerlevel10k needs a Nerd Font. Regenerate `zsh/.p10k.zsh` with
   `p10k configure`.
@@ -94,43 +94,54 @@ git config --global user.email "you@example.com"
 
 ## Optional development tools
 
-| Command                     | Installs                                                |
-| --------------------------- | ------------------------------------------------------- |
-| `zsh scripts/zsh.zsh`       | oh-my-zsh, Powerlevel10k and the Zsh plugins            |
-| `zsh scripts/nodejs.zsh`    | nvm and the current Node.js LTS                         |
-| `zsh scripts/python.zsh`    | pyenv and a Python version for projects that need one   |
-| `zsh scripts/vscode.zsh`    | VS Code extensions you choose, inside WSL               |
-| `zsh scripts/bootstrap.zsh` | Runs the Zsh, Node.js and VS Code scripts in that order |
+Run `zsh scripts/bootstrap.zsh` to go through every tool below. It offers to
+install the missing ones and update the outdated ones: answer `y` to go ahead,
+or press Enter to skip. Rerun it whenever you want to check for updates. If a
+step fails, the others still run and the failed ones are listed at the end.
+
+Updates move a tool to its newest release, which can be newer than the version
+these scripts pin for new installs. Tools cloned from a branch, such as
+oh-my-zsh, move to its latest commit.
+
+Each step also runs on its own:
+
+| Command                   | Asks about                                                                |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `zsh scripts/apt.zsh`     | build-essential, curl, fd, fzf, the Python build libraries and GitHub CLI |
+| `zsh scripts/zsh.zsh`     | oh-my-zsh, Powerlevel10k, zsh-autosuggestions and zsh-syntax-highlighting |
+| `zsh scripts/nodejs.zsh`  | nvm and the current Node.js LTS                                           |
+| `zsh scripts/python.zsh`  | pyenv and a Python version for projects that need one                     |
+| `zsh scripts/windows.zsh` | Each app in `windows/winget.json`, on WSL only                            |
+| `zsh scripts/vscode.zsh`  | Each VS Code extension to run inside WSL                                  |
 
 ### Command-line tools
 
-The Node.js script downloads nvm with curl, and npm packages with native code
-build with the compilers in build-essential:
-
-```sh
-sudo apt install build-essential curl
-```
-
-Install GitHub CLI from
-[its apt repository](https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian);
-Ubuntu's own `gh` package is far behind. Install database servers per project
-when one needs them.
+`scripts/apt.zsh` asks first, then installs your choices together with `sudo
+apt-get`. It finds updates in apt's package lists, so let it refresh them if you
+haven't run `apt update` lately. fzf cloned to `~/.fzf` updates there. nvm
+downloads with curl, and npm packages with native code build with the compilers
+in build-essential. GitHub CLI comes from [its own apt
+repository](https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian),
+which the script adds, because Ubuntu's `gh` package is far behind. Install
+database servers per project when one needs them.
 
 ### Node.js
 
-`scripts/nodejs.zsh` pins the nvm release near its top. New Zsh sessions put
-nvm's default version on `PATH` without resolving aliases, which keeps startup
-fast. Pin it with `nvm alias default <version>`; an alias such as `node` or
-`lts/*` still works but loads more slowly.
+`scripts/nodejs.zsh` pins the nvm release for new installs near its top. A newer
+Node.js LTS installs next to the versions you have, and the script asks before
+making it the default. Packages installed with `npm install -g` stay with the
+old version; copy them with `nvm reinstall-packages <old version>`. New Zsh
+sessions put nvm's default version on `PATH` without resolving aliases, which
+keeps startup fast. Pin it with `nvm alias default <version>`; an alias such as
+`node` or `lts/*` still works but loads more slowly.
 
 ### Python
 
-Install the
-[pyenv build dependencies](https://github.com/pyenv/pyenv/wiki#suggested-build-environment)
-first. `zsh scripts/python.zsh` installs the latest Python 3.15 patch known to
-your pyenv; pass another version such as `3.14` to choose one. It pins pyenv
-for new installs, reuses an existing installation and leaves your global Python
-selection in place.
+Install the Python build libraries with `zsh scripts/apt.zsh` first.
+`zsh scripts/python.zsh` updates pyenv, then offers Python 3.15 and the latest
+patch for each Python 3 version you have; pass a version such as `3.14` to check
+only that one. New patches install next to the old ones and your global Python
+selection stays in place, so switch with `pyenv global` or `pyenv local`.
 
 New Zsh sessions add pyenv's shims to `PATH`. Open a new shell and run the
 `pyenv local` command the script prints from the project directory. For
@@ -142,7 +153,8 @@ New Zsh sessions add pyenv's shims to `PATH`. Open a new shell and run the
 
 `windows/winget.json` lists the Windows apps: WSL, Ubuntu, Windows Terminal,
 Git, VS Code, Sublime Text, Chrome, Postman, 7-Zip, IrfanView, Spotify and VLC.
-From the checkout in Ubuntu, install the missing ones with winget:
+From the checkout in Ubuntu, run `zsh scripts/windows.zsh` to choose which
+to install or update, or install all the missing ones with winget:
 
 ```sh
 winget.exe import --import-file "$(wslpath -w windows/winget.json)" --no-upgrade
@@ -180,7 +192,8 @@ Settings Sync doesn't install extensions inside WSL, where the extensions that
 work on files must run. From Ubuntu, run `zsh scripts/vscode.zsh` to install
 ESLint, Prettier, GitLens, npm and path IntelliSense, TypeScript Nightly,
 Markdown All in One, Live Server, Code Runner and WakaTime into VS Code's WSL
-server. It skips the ones already installed and asks before each of the others.
+server. It asks before installing each missing one, then once about updating the
+extensions you already have, because VS Code can't list pending updates.
 
 Without Settings Sync, install the Windows-side extensions from PowerShell:
 
@@ -201,9 +214,9 @@ review updates in VS Code yourself.
 ## Update
 
 Run `dotup` from any directory, or `zsh scripts/update.zsh` from the checkout.
-It requires a clean checkout with an upstream branch, pulls with `--ff-only`
-and reruns the installer. Update Ubuntu packages and language tools
-separately.
+It requires a clean checkout with an upstream branch, pulls with `--ff-only` and
+reruns the installer. To update the optional tools, run `zsh
+scripts/bootstrap.zsh`.
 
 ## Restore
 
