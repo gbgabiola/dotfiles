@@ -4,6 +4,7 @@
 
 set -e
 source "${0:A:h}/prompt.zsh"
+source "${0:A:h}/installers.zsh"
 
 if ! command -v apt-get >/dev/null 2>&1; then
   print -u2 'apt-get is required; this script supports Ubuntu only.'
@@ -70,11 +71,7 @@ if [[ -x $HOME/.fzf/install ]]; then
 else
   offer 'fzf (fuzzy finder for the directory jumpers)' fzf fzf
 fi
-# https://github.com/pyenv/pyenv/wiki#suggested-build-environment
-offer 'Python build libraries (needed by pyenv)' '' \
-  make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev \
-  libsqlite3-dev curl git libncursesw5-dev xz-utils tk-dev libxml2-dev \
-  libxmlsec1-dev libffi-dev liblzma-dev libzstd-dev
+offer 'Python build libraries (needed by pyenv)' '' $python_libraries
 
 if command -v gh >/dev/null 2>&1; then
   offer 'GitHub CLI' gh gh
@@ -88,15 +85,6 @@ if (( $#packages )); then
   sudo apt-get install -y -- "${(u)packages[@]}"
 fi
 
-# https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian
 if (( install_gh )); then
-  keyring=/etc/apt/keyrings/githubcli-archive-keyring.gpg
-  download=$(mktemp)
-  trap 'rm -f -- "$download"' EXIT
-  wget -nv -O "$download" https://cli.github.com/packages/githubcli-archive-keyring.gpg
-  sudo install -D -m 644 -- "$download" "$keyring"
-  print -r -- "deb [arch=$(dpkg --print-architecture) signed-by=$keyring] https://cli.github.com/packages stable main" |
-    sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null
-  sudo apt-get update
-  sudo apt-get install -y gh
+  install_github_cli
 fi

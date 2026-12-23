@@ -133,16 +133,37 @@ folder so commits get the right email too. Check a repository with
 
 ## Optional development tools
 
-Run `zsh scripts/bootstrap.zsh` to go through every tool below. It offers to
-install the missing ones and update the outdated ones: answer `y` to go ahead,
-or press Enter to skip. Rerun it whenever you want to check for updates. If a
-step fails, the others still run and the failed ones are listed at the end.
+Run `zsh scripts/bootstrap.zsh` for a menu of every tool below. It checks which
+versions you have and which are available, then shows the tools step by step.
+Nothing is selected at first, and nothing changes until you start it from the
+Review step. Rerun it whenever you want to check for updates.
 
-Updates move a tool to its newest release, which can be newer than the version
-these scripts pin for new installs. Tools cloned from a branch, such as
-oh-my-zsh, move to its latest commit.
+| Key            | Does                                                                  |
+| -------------- | --------------------------------------------------------------------- |
+| `↑` `↓`        | Move                                                                  |
+| `Space`        | Install the tool, or update it to the latest version                  |
+| `o`            | More options: choose a version, uninstall, or carry npm packages over |
+| `a`            | Select everything in the step                                         |
+| `Enter` or `→` | Next step; on Review, start                                           |
+| `←`            | Previous step                                                         |
+| `y`            | Start from Review when something will be uninstalled                  |
+| `q`            | Quit without changing anything                                        |
 
-Each step also runs on its own:
+- **Order:** a tool that needs another one stays locked until you select it, such
+  as Node.js and nvm. If one fails, those that need it are skipped, the rest
+  still run, and the failed ones are listed at the end.
+- **Versions:** pick one from the list or type it. Ubuntu packages and oh-my-zsh
+  only offer the latest. A tool cloned from a branch follows that branch until
+  you choose a release for it.
+- **Uninstalling:** removing nvm, pyenv or oh-my-zsh also removes what is
+  installed inside it. A folder with local changes is left alone, and your own
+  files in oh-my-zsh's `custom/` move to `oh-my-zsh-custom-<date>` next to it.
+  curl, the compilers, the build libraries and Windows Terminal can't be
+  uninstalled here.
+
+The menu needs a terminal and Python 3. Without them, `bootstrap.zsh` runs the
+scripts below one after the other. They ask simple yes/no questions and also
+work on their own. New installs use the versions pinned in each script:
 
 | Command                   | Asks about                                                                |
 | ------------------------- | ------------------------------------------------------------------------- |
@@ -169,11 +190,17 @@ database servers per project when one needs them.
 
 `scripts/nodejs.zsh` pins the nvm release for new installs near its top. A newer
 Node.js LTS installs next to the versions you have, and the script asks before
-making it the default. Packages installed with `npm install -g` stay with the
-old version; copy them with `nvm reinstall-packages <old version>`. New Zsh
-sessions put nvm's default version on `PATH` without resolving aliases, which
-keeps startup fast. Pin it with `nvm alias default <version>`; an alias such as
-`node` or `lts/*` still works but loads more slowly.
+making it the default. In the menu, updating Node.js makes the new version the
+default, while choosing versions keeps the one you have.
+
+Packages installed with `npm install -g` stay with the old version. After you
+select a new version in the menu, select **Global npm packages** below it to copy
+them over, or press `o` to pick the version and packages to copy. Outside the
+menu, use `nvm reinstall-packages <old version>`.
+
+New Zsh sessions put nvm's default version on `PATH` without resolving aliases,
+which keeps startup fast. Pin it with `nvm alias default <version>`; an alias
+such as `node` or `lts/*` still works but loads more slowly.
 
 ### Python
 

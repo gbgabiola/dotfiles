@@ -3,6 +3,7 @@
 
 set -e
 source "${0:A:h}/prompt.zsh"
+source "${0:A:h}/installers.zsh"
 
 nvm_version=v0.42.0
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
@@ -10,11 +11,7 @@ export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 if [[ -s "$NVM_DIR/nvm.sh" ]]; then
   offer_git_update 'nvm' "$NVM_DIR"
 elif confirm 'Install nvm (Node.js version manager)?'; then
-  installer=$(mktemp)
-  trap 'rm -f -- "$installer"' EXIT
-  curl -fsSL -o "$installer" "https://raw.githubusercontent.com/nvm-sh/nvm/$nvm_version/install.sh"
-  mkdir -p -- "$NVM_DIR"
-  PROFILE=/dev/null bash "$installer"
+  install_nvm "$nvm_version"
 else
   print 'Skipping Node.js, which needs nvm.'
   exit 0
