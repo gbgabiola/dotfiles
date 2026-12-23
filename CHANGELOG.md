@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/gbgabiola/dotfiles/compare/v1.5.0...v1.6.0) (2026-12-23)
+
+
+### Features
+
+* **scripts:** add an interactive setup menu ([#45](https://github.com/gbgabiola/dotfiles/issues/45)) ([308e38f](https://github.com/gbgabiola/dotfiles/commit/308e38f51ab727b799190f0c47dbcba800b8c2bd))
+
 ## [1.5.0](https://github.com/gbgabiola/dotfiles/compare/v1.4.0...v1.5.0) (2026-12-23)
 
 
