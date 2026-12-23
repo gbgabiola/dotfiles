@@ -143,7 +143,7 @@ Review step. Rerun it whenever you want to check for updates.
 | `↑` `↓`        | Move                                                                  |
 | `Space`        | Install the tool, or update it to the latest version                  |
 | `o`            | More options: choose a version, uninstall, or carry npm packages over |
-| `a`            | Select everything in the step                                         |
+| `a`            | Select everything in the step that is missing or outdated             |
 | `Enter` or `→` | Next step; on Review, start                                           |
 | `←`            | Previous step                                                         |
 | `y`            | Start from Review when something will be uninstalled                  |
