@@ -322,6 +322,138 @@ class GitUpdateTests(SetupPromptTestCase):
                 shutil.rmtree(checkout)
 
 
+class SshSetupTests(SetupPromptTestCase):
+    script = ROOT / "scripts/ssh.zsh"
+    personal = ("y", "Test User", "me@example.com")
+
+    def setUp(self):
+        super().setUp()
+        for name in ("cp", "git", "grep"):
+            (self.binary / name).symlink_to(shutil.which(name))
+        self.stub("ssh")
+        self.stub("ssh-keygen", (
+            'while [ "$1" != -f ]; do shift; done\n'
+            'echo private > "$2"; echo "public $2" > "$2.pub"'
+        ))
+        self.ssh = self.home / ".ssh"
+
+    def run_ssh(self, *answers):
+        result = self.run_script(self.script, "".join(f"{a}\n" for a in answers))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result
+
+    def git(self, *arguments, folder=None):
+        return subprocess.run(
+            ["git", *arguments], cwd=folder or self.home, env=self.environment,
+            text=True, capture_output=True, check=True,
+        ).stdout.strip()
+
+    def test_declining_changes_nothing(self):
+        self.run_ssh("n")
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_existing_config_is_kept_below_the_include(self):
+        self.ssh.mkdir()
+        original = "Host old\n  HostName example.com\n"
+        (self.ssh / "config").write_text(original)
+        self.run_ssh(*self.personal, "y", "", "n", "n")
+        self.assertEqual(
+            (self.ssh / "config").read_text(),
+            "Include config.d/*.conf\n\n" + original)
+        self.assertEqual((self.ssh / "config.backup").read_text(), original)
+        self.assertIn(
+            f'IdentityFile "{self.ssh}/id_ed25519"',
+            (self.ssh / "config.d/github.com.conf").read_text())
+
+    def test_configured_personal_host_is_not_offered(self):
+        self.ssh.mkdir()
+        (self.ssh / "config").write_text("Host github.com\n  User git\n")
+        result = self.run_ssh(*self.personal, "n")
+        self.assertIn("Already set up: SSH settings for github.com", result.stdout)
+        self.assertEqual(self.calls("ssh-keygen"), [])
+        self.assertFalse((self.ssh / "config.d").exists())
+
+    def test_organizations_get_their_own_key_and_identity(self):
+        self.run_ssh(
+            *self.personal, "n",
+            "y", "acme", "", "dev@acme.test", "y", "", "Acme-Inc", "", "y", "n",
+            "y", "other", "~/other", "dev@other.test", "y", "gitlab.com", "", "",
+            "n", "n",
+            "n",
+        )
+        for folder, email in (
+            ("dev/work/acme", "dev@acme.test"), ("other", "dev@other.test"),
+            ("elsewhere", "me@example.com"),
+        ):
+            repository = self.home / folder / "repo"
+            self.git("init", "--quiet", str(repository))
+            self.assertEqual(self.git("config", "user.email", folder=repository), email)
+        for url, expected in (
+            ("git@github.com:Acme-Inc/app", "git@github.com-acme:Acme-Inc/app"),
+            ("gh:Acme-Inc/app", "git@github.com-acme:Acme-Inc/app"),
+            ("git@github.com:me/app", "git@github.com:me/app"),
+            ("git@gitlab.com:other/app", "git@gitlab.com-other:other/app"),
+        ):
+            self.assertEqual(self.git("ls-remote", "--get-url", url), expected)
+        acme = self.home / "dev/work/acme/repo"
+        self.assertEqual(
+            self.git("config", "user.signingKey", folder=acme),
+            f"{self.ssh}/id_acme.pub")
+        self.assertNotIn(
+            "gpgsign", self.git("config", "--list", folder=self.home / "other/repo"))
+
+    def test_azure_devops_uses_rsa_and_its_url_layout(self):
+        self.run_ssh(
+            *self.personal, "n",
+            "y", "az", "", "dev@az.test", "y", "ssh.dev.azure.com", "AzCo", "",
+            "n", "n", "n",
+        )
+        self.assertIn("-t rsa -b 4096", self.calls("ssh-keygen")[0])
+        self.assertEqual(
+            self.git("ls-remote", "--get-url", "git@ssh.dev.azure.com:v3/AzCo/P/r"),
+            "git@ssh.dev.azure.com-az:v3/AzCo/P/r")
+
+    def test_existing_key_is_reused(self):
+        self.ssh.mkdir()
+        (self.ssh / "id_work").write_text("keep me\n")
+        self.run_ssh(
+            *self.personal, "n",
+            "y", "acme", "", "dev@acme.test", "y", "", "", "~/.ssh/id_work",
+            "n", "n", "n",
+        )
+        self.assertEqual(self.calls("ssh-keygen"), [])
+        self.assertEqual((self.ssh / "id_work").read_text(), "keep me\n")
+
+    def test_rerun_changes_nothing(self):
+        organization = ("y", "acme", "")
+        self.run_ssh(
+            *self.personal, "y", "", "n",
+            *organization, "dev@acme.test", "y", "", "", "", "n", "n", "n",
+        )
+
+        def snapshot():
+            return {
+                path: path.read_text()
+                for path in self.home.rglob("*") if path.is_file()
+            }
+
+        before = snapshot()
+        self.run_ssh("y", *organization, "y", "", "", "n")
+        self.assertEqual(snapshot(), before)
+
+    def test_invalid_answers_are_asked_again(self):
+        result = self.run_ssh(
+            "y", "Test User", "not an email", "me@example.com", "n",
+            "y", "../bad", "acme", "", "dev@acme.test", "n", "n",
+        )
+        self.assertEqual(result.stdout.count("not a valid answer"), 2)
+
+    def test_private_files_are_not_readable_by_others(self):
+        self.run_ssh(*self.personal, "y", "", "n", "n")
+        for path in (self.ssh, self.ssh / "config", self.ssh / "config.d/github.com.conf"):
+            self.assertEqual(path.stat().st_mode & 0o077, 0, path)
+
+
 class BootstrapTests(SetupPromptTestCase):
     def setUp(self):
         super().setUp()
@@ -329,7 +461,8 @@ class BootstrapTests(SetupPromptTestCase):
         self.scripts = self.directory / "scripts"
         self.scripts.mkdir()
         shutil.copy(ROOT / "scripts/bootstrap.zsh", self.scripts)
-        for name in ("apt", "zsh", "nodejs", "python", "windows", "vscode"):
+        for name in ("apt", "zsh", "nodejs", "python", "windows", "vscode",
+                     "ssh"):
             self.write_step(name)
 
     def write_step(self, name, status=0):
@@ -342,18 +475,19 @@ class BootstrapTests(SetupPromptTestCase):
         result = self.run_script(script, "")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
-            self.calls(), ["apt", "zsh", "nodejs", "python", "vscode"])
+            self.calls(), ["apt", "zsh", "nodejs", "python", "vscode", "ssh"])
         self.log.unlink()
         self.stub("winget.exe")
         self.run_script(script, "")
         self.assertEqual(
-            self.calls(), ["apt", "zsh", "nodejs", "python", "windows", "vscode"])
+            self.calls(),
+            ["apt", "zsh", "nodejs", "python", "windows", "vscode", "ssh"])
 
     def test_a_failed_step_is_reported_and_the_rest_still_run(self):
         self.write_step("nodejs", status=1)
         result = self.run_script(self.scripts / "bootstrap.zsh", "")
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(self.calls()[-1], "vscode")
+        self.assertEqual(self.calls()[-1], "ssh")
         self.assertIn("Node.js: zsh scripts/nodejs.zsh", result.stderr)
         self.assertNotIn("python.zsh", result.stderr)
 

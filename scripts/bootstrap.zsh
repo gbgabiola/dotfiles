@@ -21,6 +21,7 @@ if command -v winget.exe >/dev/null 2>&1; then
   step 'Windows apps' windows.zsh
 fi
 step 'VS Code extensions' vscode.zsh
+step 'Git identities and SSH keys' ssh.zsh
 
 print
 if (( $#failed )); then
