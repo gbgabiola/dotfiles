@@ -27,6 +27,15 @@ class WingetPackagesTests(unittest.TestCase):
     def test_apps_are_listed_once(self):
         self.assertEqual(len(self.ids), len(set(self.ids)))
 
+    def test_the_setup_menu_offers_the_same_apps(self):
+        header, *lines = (ROOT / "scripts/tools.tsv").read_text().splitlines()
+        rows = [dict(zip(header.split("\t"), line.split("\t"))) for line in lines]
+        for row in rows:
+            self.assertEqual(len(row), 8, row)
+        offered = {row["winget"] for row in rows} - {"-"}
+        self.assertEqual(offered, set(self.ids) - {"Microsoft.WSL", "Canonical.Ubuntu"})
+        self.assertEqual(len({row["id"] for row in rows}), len(rows))
+
     def test_wsl_installs_before_ubuntu(self):
         self.assertLess(
             self.ids.index("Microsoft.WSL"), self.ids.index("Canonical.Ubuntu")

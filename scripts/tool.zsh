@@ -4,6 +4,7 @@
 
 set -e
 scripts_dir=${0:A:h}
+source "$scripts_dir/platform.zsh"
 source "$scripts_dir/installers.zsh"
 
 usage() {
@@ -12,9 +13,8 @@ usage() {
        zsh scripts/tool.zsh uninstall <tool> [version]...
        zsh scripts/tool.zsh copy-packages <from> <to> <package>...
 
-Without a version, install gets the latest one. Tool names are listed in
-scripts/menu.zsh; Windows apps start with windows: and VS Code extensions with
-vscode:.'
+Without a version, install gets the latest one. The names are the ids in
+scripts/tools.tsv; VS Code extensions start with vscode:.'
   exit 2
 }
 
@@ -29,7 +29,7 @@ zdotdir=${ZDOTDIR:-$HOME/.config/zsh}
 oh_my_zsh=${ZSH:-$zdotdir/oh-my-zsh}
 custom=${ZSH_CUSTOM:-$oh_my_zsh/custom}
 
-typeset -A repositories directories markers apt_packages
+typeset -A repositories directories markers
 repositories=(
   fzf https://github.com/junegunn/fzf.git
   oh-my-zsh https://github.com/ohmyzsh/ohmyzsh.git
@@ -58,14 +58,7 @@ markers=(
   nvm nvm.sh
   pyenv bin/pyenv
 )
-apt_packages=(
-  build-essential build-essential
-  curl curl
-  fd fd-find
-  fzf fzf
-  gh gh
-  build-libraries "$python_libraries"
-)
+read_tools $package_manager $wsl
 
 # release_tag <url> <version>: print the tag, which may start with v.
 release_tag() {
@@ -146,12 +139,12 @@ install_apt_tool() {
     command -v wget >/dev/null 2>&1 || sudo apt-get install -y wget
     install_github_cli
   else
-    sudo apt-get install -y -- ${=apt_packages[$1]}
+    sudo apt-get install -y -- ${=package_of[$1]#apt:}
   fi
 }
 
 uninstall_apt_tool() {
-  local package=$apt_packages[$1]
+  local package=${package_of[$1]#apt:}
   local -a removals others
   # apt also removes whatever depends on a package, so stop if anything does.
   removals=(${(f)"$(LC_ALL=C apt-get -s remove -- "$package" | sed -n 's/^Remv \([^ ]*\).*/\1/p')"})
@@ -159,6 +152,29 @@ uninstall_apt_tool() {
   others=(${removals:#$package})
   (( ! $#others )) || fail "Removing $package would also remove: $others"
   sudo apt-get remove -y -- "$package"
+}
+
+need_homebrew() {
+  command -v brew >/dev/null 2>&1 || fail 'Homebrew was not found. Install it first.'
+}
+
+# install_brew_package <--formula|--cask> <name>...
+install_brew_package() {
+  local kind=$1 name
+  local -a missing present
+  shift
+  need_homebrew
+  for name in "$@"; do
+    if brew list $kind "$name" >/dev/null 2>&1; then present+=($name); else missing+=($name); fi
+  done
+  if (( $#missing )); then brew install $kind $missing; fi
+  if (( $#present )); then brew upgrade $kind $present; fi
+}
+
+# Homebrew refuses to remove a formula that others need.
+uninstall_brew_package() {
+  need_homebrew
+  brew uninstall "$@"
 }
 
 load_nvm() {
@@ -241,7 +257,7 @@ uninstall_python() {
     if [[ $(pyenv_command global) == "$version" ]]; then
       newest=$(pyenv_command versions --bare | sed -n '/^3\.[0-9]*\.[0-9]*$/p' | sort -V | sed -n '$p')
       pyenv_command global "${newest:-system}"
-      print -r -- "The global Python is now ${newest:-the one from Ubuntu}."
+      print -r -- "The global Python is now ${newest:-the system's own}."
     fi
   done
 }
@@ -280,12 +296,6 @@ case $tool in
   node|python)
     [[ $# -gt 0 && $argv[-1] == [0-9]* ]] || usage
     ${action}_$tool "$@" ;;
-  windows:?*)
-    if [[ $action == install ]]; then
-      install_windows_app "${tool#*:}" "$1"
-    else
-      winget.exe uninstall --id "${tool#*:}" --exact --source winget
-    fi ;;
   vscode:?*)
     if [[ $action == install ]]; then
       install_extension "${tool#*:}" "$1"
@@ -293,13 +303,27 @@ case $tool in
       code --uninstall-extension "${tool#*:}"
     fi ;;
   *)
-    # fzf can come from Git or apt.
+    # fzf can come from Git or a package.
     if [[ -n $repositories[$tool] && ( $tool != fzf || -e $directories[fzf] ) ]]; then
       ${action}_git_tool "$tool" "$@"
-    elif [[ -n $apt_packages[$tool] ]]; then
-      ${action}_apt_tool "$tool"
-    else
-      print -u2 -r -- "Unknown tool: $tool"
-      usage
-    fi ;;
+      exit
+    fi
+    package=${package_of[$tool]#*:}
+    case $package_of[$tool] in
+      apt:*) ${action}_apt_tool "$tool" ;;
+      brew:homebrew)
+        [[ $action == install ]] || fail "Other tools need Homebrew, so it can't be uninstalled here."
+        install_homebrew ;;
+      brew:*) ${action}_brew_package --formula ${=package} ;;
+      cask:*) ${action}_brew_package --cask "$package" ;;
+      winget:*)
+        if [[ $action == install ]]; then
+          install_windows_app "$package" "$1"
+        else
+          winget.exe uninstall --id "$package" --exact --source winget
+        fi ;;
+      *)
+        print -u2 -r -- "Unknown tool on $system_name: $tool"
+        usage ;;
+    esac ;;
 esac

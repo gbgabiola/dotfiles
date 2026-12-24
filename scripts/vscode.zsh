@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
 
 set -e
+source "${0:A:h}/installers.zsh"
 
 e='\033'
 RESET="${e}[0m"
@@ -127,18 +128,13 @@ main() {
   # Check 'code' in PATH
   check_code
 
-  # Extensions that act on files run where the files are, so install them
-  # into VS Code's WSL server. Settings Sync restores the Windows side.
-  code_install dbaeumer.vscode-eslint
-  code_install esbenp.prettier-vscode
-  code_install eamodio.gitlens
-  code_install christian-kohler.npm-intellisense
-  code_install christian-kohler.path-intellisense
-  code_install ms-vscode.vscode-typescript-next
-  code_install yzhang.markdown-all-in-one
-  code_install ritwickdey.liveserver
-  code_install formulahendry.code-runner
-  code_install wakatime.vscode-wakatime
+  # Extensions that act on files run where the files are, so WSL needs its
+  # own. Settings Sync restores the Windows side.
+  local id
+  read_tools none 0
+  for id in $ids; do
+    if [[ $group[$id] == Extensions ]]; then code_install $id; fi
+  done
 
   code_update
 

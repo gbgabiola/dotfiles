@@ -88,6 +88,15 @@ or Linux, whether it is WSL, its name, and its package manager. Distributions
 based on Debian or Ubuntu are recognized by `ID_LIKE` in `/etc/os-release`.
 Any other distribution keeps its name and has no package manager here.
 
+`scripts/tools.tsv` lists the optional tools once for every system: the menu
+step, id, name, description, the tools it needs, and its `apt`, `brew` and
+`winget` packages. A dash means there is none, and a tool that needs a package is
+left out where it has none. Casks start with `cask:`, and `homebrew` marks
+Homebrew itself. To add a tool from a package manager, add a line.
+
+`bootstrap.zsh` shows the menu in `menu.zsh`, which gets the versions from
+`detect.py` and changes nothing itself. Each choice then runs `tool.zsh`.
+
 ## Git settings
 
 Git reads `~/.config/git/config` and then `~/.gitconfig`, so this machine's

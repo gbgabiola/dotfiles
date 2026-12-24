@@ -16,11 +16,15 @@ step() {
 
 ask_step_by_step() {
   print 'Answer y to install or update a tool, or press Enter to skip it.'
-  step 'Command-line tools' apt.zsh
+  case $package_manager in
+    apt) step 'Command-line tools' apt.zsh ;;
+    brew) print 'Homebrew tools and apps need the menu, so run this in a terminal for those.' ;;
+    *) print -r -- "This setup can't install packages on $system_name, so it leaves those tools out." ;;
+  esac
   step 'Zsh' zsh.zsh
   step 'Node.js' nodejs.zsh
   step 'Python' python.zsh
-  if command -v winget.exe >/dev/null 2>&1; then
+  if (( wsl )) && command -v winget.exe >/dev/null 2>&1; then
     step 'Windows apps' windows.zsh
   fi
   step 'VS Code extensions' vscode.zsh
@@ -40,7 +44,6 @@ ask_step_by_step() {
 # tool_name <id>: add the prefix tool.zsh expects.
 tool_name() {
   case $group[$1] in
-    Windows) REPLY="windows:$1" ;;
     Extensions) REPLY="vscode:$1" ;;
     *) REPLY=$1 ;;
   esac
@@ -99,7 +102,7 @@ run_choices() {
   for id in $ids; do
     [[ -n $target[$id] ]] || continue
     # Updating the terminal can close it, so leave it for the end.
-    if [[ $id == Microsoft.WindowsTerminal ]]; then last+=("install $id"); else work+=("install $id"); fi
+    if [[ $id == windows-terminal ]]; then last+=("install $id"); else work+=("install $id"); fi
   done
   # Remove what is installed inside a tool before the tool.
   for id in ${(Oa)ids}; do
@@ -111,7 +114,7 @@ run_choices() {
   # Installing from outdated package lists can fail.
   for id in $ids; do
     [[ $id == fzf && -e $HOME/.fzf ]] && continue
-    if [[ $group[$id] == Tools && -n $target[$id] ]]; then
+    if [[ $package_of[$id] == apt:* && -n $target[$id] ]]; then
       print -r -- $'\n'"  ${B}Refreshing apt's package lists$R"
       sudo apt-get update || true
       break
@@ -149,6 +152,7 @@ run_choices() {
   print -r -- "  $B$GREEN$#work finished.$R Open a new Zsh session to use the changes."
 }
 
+source "$scripts_dir/platform.zsh"
 if [[ ! -t 0 || ! -t 1 || $TERM == dumb ]] || ! command -v python3 >/dev/null 2>&1; then
   ask_step_by_step
   exit

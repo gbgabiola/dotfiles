@@ -19,6 +19,12 @@ UP, DOWN, RIGHT, LEFT = "\x1b[A", "\x1b[B", "\x1b[C", "\x1b[D"
 ENTER, ESCAPE, SPACE = "\r", "\x1b", " "
 DRAWN = "\x1b[J"
 
+# What scripts/platform.zsh finds on each system.
+WSL = "os=linux wsl=1 package_manager=apt system_name='Ubuntu 24.04 LTS on WSL'"
+DEBIAN = "os=linux wsl=0 package_manager=apt system_name='Debian GNU/Linux 13'"
+MACOS = "os=macos wsl=0 package_manager=brew system_name='macOS 26.1'"
+FEDORA = "os=linux wsl=0 package_manager=none system_name='Fedora Linux 43'"
+
 MACHINE = """\
 build-essential\t12.9\tok\t12.9\t
 curl\t7.81.0\tok\t7.81.0\t
@@ -59,6 +65,7 @@ class SetupMenuTests(unittest.TestCase):
         self.scripts.mkdir()
         for name in ("bootstrap", "menu", "installers"):
             shutil.copy(ROOT / f"scripts/{name}.zsh", self.scripts)
+        shutil.copy(ROOT / "scripts/tools.tsv", self.scripts)
         self.binary = self.directory / "bin"
         self.binary.mkdir()
         self.log = self.directory / "calls"
@@ -78,7 +85,8 @@ class SetupMenuTests(unittest.TestCase):
     def calls(self):
         return self.log.read_text().splitlines() if self.log.exists() else []
 
-    def start(self, detected, rows=34, columns=100):
+    def start(self, detected, rows=34, columns=100, system=WSL):
+        (self.scripts / "platform.zsh").write_text(f"typeset -g {system}\n")
         (self.scripts / "detect.py").write_text(
             "import pathlib, sys\n"
             f"pathlib.Path(sys.argv[1], 'all.tsv').write_text({json.dumps(detected)})\n")
@@ -198,8 +206,8 @@ class SetupMenuTests(unittest.TestCase):
 
     def test_selecting_all_skips_tools_with_an_unknown_version(self):
         self.start(
-            "Git.Git\t2.50.0\tupdate\t2.51.0\t\n"
-            "SublimeHQ.SublimeText.4\tyes\tunknown\t4.0.0\t\n")
+            "git-windows\t2.50.0\tupdate\t2.51.0\t\n"
+            "sublime-text\tyes\tunknown\t4.0.0\t\n")
         self.press("a")
         self.assertIn("update", self.line("Git for Windows"))
         self.assertIn("4.0.0 available", self.line("Sublime Text"))
@@ -208,6 +216,56 @@ class SetupMenuTests(unittest.TestCase):
         self.assertIn("0 selected", self.screen())
         self.press(DOWN, SPACE)
         self.assertIn("update", self.line("Sublime Text"))
+
+    # --- Systems ---
+
+    def test_macos_installs_homebrew_before_what_needs_it(self):
+        self.start(
+            "homebrew\t\tnew\t\t\nfd\t\tnew\t10.5.2\t\nnvm\t\tnew\t0.42.0\t\n"
+            "vscode\t\tnew\t1.151.1\t\nchrome\t159.0\tself\t159.0\t\n"
+            "vlc\t3.0\tother\t3.0.24\t\n", system=MACOS)
+        self.assertIn("macOS 26.1", self.screen())
+        self.assertNotIn("Windows", self.screen())
+        self.assertIn("Select Homebrew first", self.press(DOWN, SPACE))
+        self.press(UP, SPACE, DOWN, SPACE, ENTER)
+        self.assertNotIn("needs", self.line("nvm"))
+        self.press(ENTER)
+        self.assertIn("● Apps", self.screen())
+        self.assertIn("updates itself", self.line("Chrome"))
+        self.assertIn("installed another way", self.line("VLC"))
+        self.press("a")
+        self.assertIn("3 selected", self.screen())
+        self.assertIn("can't be changed here", self.press(DOWN, DOWN, SPACE))
+        self.assertNotIn("Uninstall", self.press("o"))
+        self.press(ESCAPE, ENTER, ENTER)
+        self.assertEqual(self.finish(ENTER)[0], 0)
+        self.assertEqual(
+            self.calls(), ["tool install homebrew", "tool install fd", "tool install vscode"])
+
+    def test_an_app_that_updates_itself_can_be_uninstalled(self):
+        self.start("homebrew\t7.0\tself\t\t\nchrome\t159.0\tself\t159.0\t\n", system=MACOS)
+        self.assertIn("can't be uninstalled", self.press("o"))
+        self.press(ESCAPE, ENTER)
+        self.assertIn("updates itself", self.press(SPACE))
+        self.press("o", ENTER)
+        self.assertIn("uninstall", self.line("Chrome"))
+
+    def test_native_linux_has_no_windows_step(self):
+        self.start(NEW_MACHINE + "vscode\t\tnew\t\t\n", system=DEBIAN)
+        self.assertIn("Debian GNU/Linux 13", self.screen())
+        self.assertNotIn("Windows", self.screen())
+        self.assertNotIn("Apps", self.screen())
+
+    def test_other_distributions_keep_the_tools_that_need_no_packages(self):
+        self.start(NEW_MACHINE, system=FEDORA)
+        self.assertIn("can't install packages on Fedora Linux 43", self.screen())
+        self.assertNotIn("Tools", self.screen().replace("Tool ", ""))
+        self.press("a", ENTER, "a", ENTER, ENTER)
+        self.assertEqual(self.finish(ENTER)[0], 0)
+        self.assertEqual(self.calls(), [
+            "tool install oh-my-zsh", "tool install powerlevel10k",
+            "tool install nvm", "tool install node 26.2.0",
+            "tool install pyenv", "tool install python 3.15.3"])
 
     # --- Versions ---
 
@@ -312,16 +370,6 @@ class SetupMenuTests(unittest.TestCase):
         self.assertIn("step 1 of 5", self.screen())
         self.assertIn("more", self.screen())
         self.assertLessEqual(len(self.screen().splitlines()), 14)
-
-    def test_lists_the_same_apps_and_extensions_as_the_other_scripts(self):
-        menu = (ROOT / "scripts/menu.zsh").read_text()
-        packages = json.loads((ROOT / "windows/winget.json").read_text())["Sources"][0]["Packages"]
-        self.assertEqual(
-            re.findall(r"^item Windows (\S+)", menu, re.MULTILINE),
-            [p["PackageIdentifier"] for p in packages][2:])
-        self.assertEqual(
-            re.findall(r"^item Extensions (\S+)", menu, re.MULTILINE),
-            re.findall(r"^  code_install (\S+)", (ROOT / "scripts/vscode.zsh").read_text(), re.MULTILINE))
 
 
 if __name__ == "__main__":

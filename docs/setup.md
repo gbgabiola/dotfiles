@@ -165,18 +165,24 @@ Review step. Rerun it whenever you want to check for updates.
 - **Order:** a tool that needs another one stays locked until you select it, such
   as Node.js and nvm. If one fails, those that need it are skipped, the rest
   still run, and the failed ones are listed at the end.
-- **Versions:** pick one from the list or type it. Ubuntu packages and oh-my-zsh
-  only offer the latest. A tool cloned from a branch follows that branch until
-  you choose a release for it.
+- **Systems:** the menu offers what fits your system. Ubuntu and Debian use
+  `apt`, macOS uses Homebrew, and WSL adds a step for the Windows apps. On other
+  Linux distributions, the tools that need a package manager are left out; build
+  Python only after installing [its build
+  packages](https://github.com/pyenv/pyenv/wiki#suggested-build-environment).
+- **Versions:** pick one from the list or type it. `apt` and Homebrew packages
+  and oh-my-zsh only offer the latest. A tool cloned from a branch follows that
+  branch until you choose a release for it.
 - **Uninstalling:** removing nvm, pyenv or oh-my-zsh also removes what is
   installed inside it. A folder with local changes is left alone, and your own
   files in oh-my-zsh's `custom/` move to `oh-my-zsh-custom-<date>` next to it.
-  curl, the compilers, the build libraries and Windows Terminal can't be
-  uninstalled here.
+  Homebrew, curl, the compilers, the build libraries, Windows Terminal and
+  iTerm2 can't be uninstalled here.
 
 The menu needs a terminal and Python 3. Without them, `bootstrap.zsh` runs the
-scripts below one after the other. They ask simple yes/no questions and also
-work on their own. New installs use the versions pinned in each script:
+scripts below one after the other, without the Homebrew packages on macOS. They
+ask simple yes/no questions and also work on their own. New installs use the
+versions pinned in each script:
 
 | Command                   | Asks about                                                                |
 | ------------------------- | ------------------------------------------------------------------------- |
@@ -185,8 +191,17 @@ work on their own. New installs use the versions pinned in each script:
 | `zsh scripts/nodejs.zsh`  | nvm and the current Node.js LTS                                           |
 | `zsh scripts/python.zsh`  | pyenv and a Python version for projects that need one                     |
 | `zsh scripts/windows.zsh` | Each app in `windows/winget.json`, on WSL only                            |
-| `zsh scripts/vscode.zsh`  | Each VS Code extension to run inside WSL                                  |
+| `zsh scripts/vscode.zsh`  | Each VS Code extension, on WSL for the Linux side                         |
 | `zsh scripts/ssh.zsh`     | Git identities and SSH keys, personal and per organization                |
+
+### macOS
+
+The menu offers Homebrew first, because the command-line tools and apps need it.
+Its installer explains what it does and asks for your password. The apps are
+iTerm2, VS Code, Sublime Text, Chrome, Postman, Spotify and VLC, plus the FiraCode
+and Hack Nerd Fonts for the Zsh prompt. Most apps update themselves, so the menu
+only installs and uninstalls those. Apps that Homebrew didn't install are shown
+but left alone.
 
 ### Command-line tools
 
@@ -217,7 +232,7 @@ such as `node` or `lts/*` still works but loads more slowly.
 
 ### Python
 
-Install the Python build libraries with `zsh scripts/apt.zsh` first.
+Install the Python build libraries from the menu, or with `zsh scripts/apt.zsh`, first.
 `zsh scripts/python.zsh` updates pyenv, then offers Python 3.15 and the latest
 patch for each Python 3 version you have; pass a version such as `3.14` to check
 only that one. New patches install next to the old ones and your global Python

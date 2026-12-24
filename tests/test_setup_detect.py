@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import plistlib
 import subprocess
 import tempfile
 import unittest
@@ -137,13 +138,73 @@ class DetectTests(unittest.TestCase):
             "Sublime Text  Sub.Text     Unknown  4.0.0\n")
         with self.which("winget.exe"):
             self.assertEqual(
-                detect.windows_apps(["Git.Git", "7zip.7zip", "Sub.Text", "A.B"]), [
-                    ("Git.Git", "2.50.0", "update", "2.51.0", ""),
-                    ("7zip.7zip", "26.06", "ok", "26.06", ""),
-                    ("Sub.Text", "yes", "unknown", "4.0.0", ""),
-                    ("A.B", "", "new", "", "")])
+                detect.windows_apps(
+                    {"git": "Git.Git", "zip": "7zip.7zip", "sub": "Sub.Text", "a": "A.B"}), [
+                    ("git", "2.50.0", "update", "2.51.0", ""),
+                    ("zip", "26.06", "ok", "26.06", ""),
+                    ("sub", "yes", "unknown", "4.0.0", ""),
+                    ("a", "", "new", "", "")])
         with self.which():
-            self.assertEqual(detect.windows_apps(["Git.Git"]), [])
+            self.assertEqual(detect.windows_apps({"git": "Git.Git"}), [])
+
+    def test_homebrew_tools(self):
+        def formula(name, latest, installed="", outdated=False):
+            return {"name": name, "versions": {"stable": latest}, "outdated": outdated,
+                    "installed": [{"version": installed}] if installed else []}
+
+        tools = {"fd": "fd", "gh": "gh", "fzf": "fzf", "build-libraries": "xz zlib"}
+        self.commands["brew --version"] = "Homebrew 7.0.21"
+        self.commands["brew info --json=v2 --formula fd fzf gh xz zlib"] = json.dumps({
+            "formulae": [formula("fd", "10.5.2", "10.4.0_1", True), formula("gh", "2.108.0"),
+                         formula("fzf", "0.76.0"), formula("xz", "5.8.5", "5.8.5"),
+                         formula("zlib", "1.4")]})
+        with self.which("brew", "gh"):
+            self.assertEqual(detect.formulae(tools), [
+                ("homebrew", "7.0.21", "self", "", ""),
+                ("fd", "10.4.0", "update", "10.5.2", ""),
+                ("gh", "yes", "other", "", ""),
+                ("fzf", "", "new", "0.76.0", ""),
+                ("build-libraries", "", "new", "1 of 2 missing", "")])
+
+    def test_homebrew_versions_come_from_its_website_until_it_is_installed(self):
+        self.downloads[f"{detect.HOMEBREW}/formula/fd.json"] = {
+            "name": "fd", "versions": {"stable": "10.5.2"}, "outdated": False, "installed": []}
+        with self.which():
+            self.assertEqual(detect.formulae({"fd": "fd"}), [
+                ("homebrew", "", "new", "", ""), ("fd", "", "new", "10.5.2", "")])
+
+    def test_mac_apps(self):
+        def cask(name, latest, installed=None, updates=None, outdated=False, app=None):
+            return {"token": name, "version": latest, "installed": installed,
+                    "auto_updates": updates, "outdated": outdated,
+                    "artifacts": [{"app": [app]}] if app else [{"zap": []}]}
+
+        for app, version in (("Code.app", "1.151.1"), ("VLC.app", "3.0.20")):
+            contents = self.directory / app / "Contents"
+            contents.mkdir(parents=True)
+            with open(contents / "Info.plist", "wb") as file:
+                plistlib.dump({"CFBundleShortVersionString": version}, file)
+        self.commands["brew info --json=v2 --cask code vlc spotify font"] = json.dumps({"casks": [
+            cask("code", "1.152.0", "1.100.0", True, app="Code.app"),
+            cask("vlc", "3.0.24", app="VLC.app"), cask("spotify", "1.3,5", app="Spotify.app"),
+            cask("font", "3.5.1", "3.4.0", outdated=True)]})
+        apps = {"vscode": "code", "vlc": "vlc", "spotify": "spotify", "font": "font"}
+        with self.which("brew"), mock.patch.object(detect, "APPLICATIONS", self.directory):
+            self.assertEqual(detect.casks(apps), [
+                ("vscode", "1.151.1", "self", "1.152.0", ""),
+                ("vlc", "3.0.20", "other", "3.0.24", ""),
+                ("spotify", "", "new", "1.3", ""),
+                ("font", "3.4.0", "update", "3.5.1", "")])
+
+    def test_each_system_checks_its_own_packages(self):
+        with mock.patch.dict(detect.os.environ, {"HOME": str(self.directory)}):
+            apt, wsl = detect.checks("apt", False), detect.checks("apt", True)
+            brew, none = detect.checks("brew", False), detect.checks("none", False)
+        self.assertIn("build-libraries", apt)
+        self.assertEqual(set(wsl) - set(apt), {"windows"})
+        self.assertEqual(set(brew) - set(none), {"formulae", "casks"})
+        self.assertEqual(set(none) - set(apt), set())
+        self.assertNotIn("fzf", none)
 
     def test_extensions_ignore_prereleases_and_letter_case(self):
         self.commands["code --list-extensions --show-versions"] = "a.b@1.0.0"

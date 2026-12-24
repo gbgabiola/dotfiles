@@ -461,9 +461,13 @@ class BootstrapTests(SetupPromptTestCase):
         self.scripts = self.directory / "scripts"
         self.scripts.mkdir()
         shutil.copy(ROOT / "scripts/bootstrap.zsh", self.scripts)
+        self.system("os=linux wsl=0 package_manager=apt")
         for name in ("apt", "zsh", "nodejs", "python", "windows", "vscode",
                      "ssh"):
             self.write_step(name)
+
+    def system(self, values):
+        (self.scripts / "platform.zsh").write_text(f"typeset -g {values} system_name=Test\n")
 
     def write_step(self, name, status=0):
         (self.scripts / f"{name}.zsh").write_text(
@@ -477,11 +481,22 @@ class BootstrapTests(SetupPromptTestCase):
         self.assertEqual(
             self.calls(), ["apt", "zsh", "nodejs", "python", "vscode", "ssh"])
         self.log.unlink()
+        self.system("os=linux wsl=1 package_manager=apt")
         self.stub("winget.exe")
         self.run_script(script, "")
         self.assertEqual(
             self.calls(),
             ["apt", "zsh", "nodejs", "python", "windows", "vscode", "ssh"])
+
+    def test_package_tools_are_left_out_without_apt(self):
+        for manager, message in (("brew", "need the menu"),
+                                 ("none", "can't install packages on Test")):
+            with self.subTest(manager=manager):
+                self.system(f"os=other wsl=0 package_manager={manager}")
+                result = self.run_script(self.scripts / "bootstrap.zsh", "")
+                self.assertIn(message, result.stdout)
+                self.assertEqual(self.calls(), ["zsh", "nodejs", "python", "vscode", "ssh"])
+                self.log.unlink()
 
     def test_a_failed_step_is_reported_and_the_rest_still_run(self):
         self.write_step("nodejs", status=1)

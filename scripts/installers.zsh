@@ -1,11 +1,34 @@
 # Installers shared by the setup scripts, which source this file.
 
-# https://github.com/pyenv/pyenv/wiki#suggested-build-environment
-python_libraries=(
-  make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev
-  libsqlite3-dev curl git libncursesw5-dev xz-utils tk-dev libxml2-dev
-  libxmlsec1-dev libffi-dev liblzma-dev libzstd-dev
-)
+typeset -ga ids
+typeset -gA group title about needs package_of
+
+# read_tools <package manager> <wsl>: read the tools this system can have from
+# tools.tsv. package_of says where each one comes from, such as apt:fd-find,
+# brew:fd, cask:iterm2 or winget:Git.Git. Tools without a package there are left
+# out, except those that install the same way on every system.
+installers_dir=${0:A:h}
+read_tools() {
+  local line step id package
+  local -a fields
+  ids=() group=() title=() about=() needs=() package_of=()
+  for line in "${(@)${(f)"$(<"$installers_dir/tools.tsv")"}[2,-1]}"; do
+    fields=("${(@ps:\t:)line}")
+    fields=("${(@)fields/#%-/}")
+    step=$fields[1] id=$fields[2] package=
+    case $1 in
+      apt) package=${fields[6]:+apt:$fields[6]} ;;
+      brew) [[ $fields[7] == *:* ]] && package=$fields[7] || package=${fields[7]:+brew:$fields[7]} ;;
+    esac
+    if [[ $step == Apps && $2 == 1 ]]; then
+      step=Windows package=${fields[8]:+winget:$fields[8]}
+    fi
+    [[ $step == (Tools|Apps|Windows) && -z $package ]] && continue
+    ids+=("$id")
+    group[$id]=$step title[$id]=$fields[3] about[$id]=$fields[4] needs[$id]=$fields[5]
+    package_of[$id]=$package
+  done
+}
 
 # install_nvm <tag>: install nvm into NVM_DIR without editing shell files.
 install_nvm() {
@@ -26,4 +49,12 @@ install_github_cli() {
   print -r -- "deb [arch=$(dpkg --print-architecture) signed-by=$keyring] https://cli.github.com/packages stable main" |
     sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null || return
   sudo apt-get update && sudo apt-get install -y gh
+}
+
+# https://docs.brew.sh/Installation. It explains what it does and asks first.
+install_homebrew() {
+  local installer=$(mktemp)
+  trap 'rm -f -- "$installer"' EXIT
+  curl -fsSL -o "$installer" https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh || return
+  /bin/bash "$installer"
 }
