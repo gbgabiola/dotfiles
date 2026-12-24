@@ -76,11 +76,11 @@ class SetupMenuTests(unittest.TestCase):
         self.write_actions()
         self.output = ""
 
-    def write_actions(self, failing="nothing"):
+    def write_actions(self, failing="nothing", status=1):
         """Record each action; fail those that contain the given text."""
         for name in ("tool", "ssh"):
             (self.scripts / f"{name}.zsh").write_text(
-                f'print -r -- "{name} $*" >> "$CALL_LOG"\n[[ "$*" != *{failing}* ]]\n')
+                f'print -r -- "{name} $*" >> "$CALL_LOG"\n[[ "$*" != *{failing}* ]] || exit {status}\n')
 
     def calls(self):
         return self.log.read_text().splitlines() if self.log.exists() else []
@@ -356,6 +356,17 @@ class SetupMenuTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertEqual(self.calls(), ["tool install node --default 26.2.0"])
         self.assertIn("Uninstall Node.js, because Node.js failed", output)
+
+    def test_an_unfinished_uninstall_is_neither_done_nor_failed(self):
+        self.write_actions(failing="uninstall", status=75)
+        self.start(MACHINE)
+        self.to_languages()
+        self.press(DOWN, SPACE, "o", DOWN, DOWN, ENTER, SPACE, ENTER, ENTER, ENTER)
+        status, output = self.finish("y")
+        self.assertEqual(status, 0)
+        self.assertIn("tool uninstall node 24.1.0", self.calls())
+        self.assertNotIn("is uninstalled", output)
+        self.assertNotIn("failed", output)
 
     def test_shared_tools_cannot_be_uninstalled(self):
         self.start(MACHINE)

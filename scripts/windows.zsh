@@ -5,6 +5,7 @@
 
 set -e
 source "${0:A:h}/prompt.zsh"
+source "${0:A:h}/installers.zsh"
 
 if ! command -v winget.exe >/dev/null 2>&1; then
   print -u2 'winget.exe was not found. Run this in WSL with App Installer on Windows.'
@@ -65,10 +66,10 @@ done
 
 failed=()
 for app in $chosen; do
-  winget.exe install --id "$app" --exact --source winget || failed+=("$app")
+  winget_install install --id "$app" --exact --source winget || failed+=("$app")
 done
 for app in $updates; do
-  winget.exe upgrade --id "$app" --exact --source winget || failed+=("$app")
+  winget_install upgrade --id "$app" --exact --source winget || failed+=("$app")
 done
 if (( $#failed )); then
   print -u2 -- "Failed to install or update: ${(j:, :)failed}"
