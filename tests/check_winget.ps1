@@ -34,6 +34,8 @@ foreach ($step in @('new', 'latest'), @('ok update', 'uninstall')) {
     Invoke-Work $tool $root
     if ($tool.Failed) { exit 1 }
 }
+# VLC's uninstaller returns before it is done.
+for ($try = 0; $try -lt 12 -and (Get-WingetList) -match 'VideoLAN\.VLC'; $try++) { Start-Sleep 5 }
 $null = Get-Vlc new
 Write-Host 'VLC was installed, detected and uninstalled.'
 exit 0
