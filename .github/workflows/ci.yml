@@ -69,3 +69,25 @@ jobs:
         run: sudo -u tester -H python3 -B -m unittest discover -s tests -v
       - name: Install and remove a real package
         run: sudo -u tester -H CI=true zsh tests/check_packages.zsh
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        # The version that comes with Windows.
+        shell: powershell
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Check the PowerShell code
+        run: |
+          $found = Invoke-ScriptAnalyzer setup.ps1 -Severity Warning, Error -ExcludeRule PSAvoidUsingWriteHost
+          $found | Format-Table Line, RuleName, Message -Wrap
+          if ($found) { exit 1 }
+      - name: Run regression tests
+        run: |
+          Import-Module Pester -MinimumVersion 5.0
+          Invoke-Pester tests/setup.Tests.ps1 -Output Detailed -CI
+      - name: Install and remove a real app
+        run: tests/check_winget.ps1
