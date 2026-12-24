@@ -31,6 +31,11 @@ python3 -B -m unittest discover -s tests -v
   settings, the setup scripts, and that the VS Code and Windows Terminal JSON
   files parse without duplicate keys. Run them after editing those files.
 
+`tests/check_packages.zsh` is separate: on the macOS and Debian machines in CI
+it installs, detects and uninstalls a real package. It refuses to run elsewhere.
+Homebrew's own installer, the Mac apps and `sudo` password prompts are not
+covered by any test.
+
 To check shell syntax the way CI does:
 
 ```sh

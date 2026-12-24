@@ -45,6 +45,9 @@ jobs:
           done
       - name: Run regression tests
         run: python3 -B -m unittest discover -s tests -v
+      # Use the older Python that comes with macOS, as a new Mac would.
+      - name: Install and remove a real package
+        run: PATH="/usr/bin:$PATH" /bin/zsh tests/check_packages.zsh
 
   debian:
     runs-on: ubuntu-24.04
@@ -64,3 +67,5 @@ jobs:
           chown -R tester .
       - name: Run regression tests
         run: sudo -u tester -H python3 -B -m unittest discover -s tests -v
+      - name: Install and remove a real package
+        run: sudo -u tester -H CI=true zsh tests/check_packages.zsh

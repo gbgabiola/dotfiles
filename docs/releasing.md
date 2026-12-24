@@ -33,8 +33,9 @@ to date with `main` before merging.
 
 `validate` installs Vim and Zsh on Ubuntu 24.04, checks the shell syntax of the
 installer and Zsh files, and runs the test suite. `macos` and `debian` do the
-same on macOS and in a Debian container. `title` checks that the pull request
-title follows Conventional Commits. `validate` and `title` are required checks.
+same on macOS and in a Debian container, then install and remove a real package.
+`title` checks that the pull request title follows Conventional Commits.
+`validate` and `title` are required checks.
 
 ## Versions
 
