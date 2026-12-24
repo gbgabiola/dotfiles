@@ -10,7 +10,7 @@ fi
 system=$(uname -s)
 case $system in
   MINGW* | MSYS* | CYGWIN*)
-    printf 'This installer needs Linux or macOS. On Windows, run it inside WSL.\n' >&2
+    printf 'This installer needs Linux or macOS. In PowerShell, run setup.ps1 instead,\nor run this installer inside WSL.\n' >&2
     exit 1
     ;;
 esac

@@ -109,11 +109,12 @@ class InstallerHintTests(PlatformTestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(hint, result.stderr)
 
-    def test_windows_shells_are_sent_to_wsl(self):
+    def test_windows_shells_are_sent_to_the_windows_setup(self):
         for system in ("MINGW64_NT-10.0-26100", "MSYS_NT-10.0", "CYGWIN_NT-10.0"):
             with self.subTest(system=system):
                 result = self.install(system, "python3")
                 self.assertEqual(result.returncode, 1)
+                self.assertIn("setup.ps1", result.stderr)
                 self.assertIn("inside WSL", result.stderr)
 
 
