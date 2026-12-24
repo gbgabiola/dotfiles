@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.7.0](https://github.com/gbgabiola/dotfiles/compare/v1.6.1...v1.7.0) (2026-12-24)
+
+
+### Features
+
+* **scripts:** offer setup options for the detected OS ([#51](https://github.com/gbgabiola/dotfiles/issues/51)) ([bc90a7a](https://github.com/gbgabiola/dotfiles/commit/bc90a7a3cf7dada618c7d9c2f06a88b5b4b73a19))
+* support macOS and native Linux in the shell and installer ([#49](https://github.com/gbgabiola/dotfiles/issues/49)) ([01d8dc6](https://github.com/gbgabiola/dotfiles/commit/01d8dc6906f692a3e53ab452b0bc8e8a5a833cac))
+* **windows:** add a native Windows setup ([#52](https://github.com/gbgabiola/dotfiles/issues/52)) ([3684445](https://github.com/gbgabiola/dotfiles/commit/3684445e122f466dec1dd50fe517458fedbe3747))
+
+
+### Bug Fixes
+
+* **scripts:** report winget results correctly ([#53](https://github.com/gbgabiola/dotfiles/issues/53)) ([862c004](https://github.com/gbgabiola/dotfiles/commit/862c0044d289af0398ea388af43d60f867f165c1))
+
 ## [1.6.1](https://github.com/gbgabiola/dotfiles/compare/v1.6.0...v1.6.1) (2026-12-23)
 
 
