@@ -52,8 +52,15 @@ class ToolTestCase(unittest.TestCase):
         (self.home / ".gitconfig").write_text(
             f'[url "{self.remotes}/"]\n\tinsteadOf = https://github.com/\n'
             "[user]\n\tname = Test\n\temail = test@example.com\n")
+        self.scripts = self.directory / "scripts"
+        shutil.copytree(ROOT / "scripts", self.scripts)
+        self.system("os=linux wsl=1 package_manager=apt")
         for name in ("sudo", "winget.exe", "code", "curl", "wget"):
             self.stub(name)
+
+    def system(self, values):
+        """Replace the detected system."""
+        (self.scripts / "platform.zsh").write_text(f"typeset -g {values} system_name=Test\n")
 
     def stub(self, name, body=""):
         path = self.binary / name
@@ -62,7 +69,7 @@ class ToolTestCase(unittest.TestCase):
 
     def tool(self, *arguments, status=0):
         result = subprocess.run(
-            [ZSH, "-f", str(ROOT / "scripts/tool.zsh"), *arguments], text=True,
+            [ZSH, "-f", str(self.scripts / "tool.zsh"), *arguments], text=True,
             stdin=subprocess.DEVNULL, capture_output=True, env=self.environment,
             cwd=self.home, timeout=30)
         self.assertEqual(result.returncode, status, result.stdout + result.stderr)
@@ -190,17 +197,49 @@ class PackageTests(ToolTestCase):
 
     def test_windows_apps(self):
         app = "--id Git.Git --exact --source winget"
-        self.tool("install", "windows:Git.Git")
-        self.tool("install", "windows:Git.Git", "2.50.0")
-        self.tool("uninstall", "windows:Git.Git")
+        self.tool("install", "git-windows")
+        self.tool("install", "git-windows", "2.50.0")
+        self.tool("uninstall", "git-windows")
         self.stub("winget.exe", '[ "$1" != list ]')
-        self.tool("install", "windows:Git.Git")
+        self.tool("install", "git-windows")
         self.assertEqual([c for c in self.calls("winget") if " list " not in c], [
             f"winget.exe upgrade {app} --include-unknown",
             f"winget.exe install {app} --version 2.50.0 --force",
             f"winget.exe uninstall {app}",
             f"winget.exe install {app}",
         ])
+
+    def test_homebrew_tools_and_apps(self):
+        self.system("os=macos wsl=0 package_manager=brew")
+        for action in ("install", "uninstall"):
+            self.assertIn("Homebrew was not found", self.tool(action, "fd", status=1))
+        self.stub("brew", '[ "$1" != list ] || [ "$3" = "$INSTALLED" ]')
+        self.tool("install", "fd")
+        self.tool("install", "vscode")
+        self.environment["INSTALLED"] = "xz"
+        self.tool("install", "build-libraries")
+        self.tool("uninstall", "fd")
+        self.tool("uninstall", "chrome")
+        self.assertEqual([c for c in self.calls("brew") if " list " not in c], [
+            "brew install --formula fd",
+            "brew install --cask visual-studio-code",
+            "brew install --formula openssl@3 readline sqlite tcl-tk@8 libb2 zstd zlib pkgconf",
+            "brew upgrade --formula xz",
+            "brew uninstall --formula fd",
+            "brew uninstall --cask google-chrome"])
+        self.assertIn("can't be uninstalled", self.tool("uninstall", "homebrew", status=1))
+        self.assertIn("Unknown tool", self.tool("install", "git-windows", status=2))
+
+    def test_homebrew_runs_its_own_installer(self):
+        self.system("os=macos wsl=0 package_manager=brew")
+        # Save a script where curl is told to.
+        self.stub("curl", 'echo "echo installer ran" >"$3"')
+        self.assertIn("installer ran", self.tool("install", "homebrew"))
+        self.assertIn("Homebrew/install", self.calls("curl")[0])
+
+    def test_packages_need_a_supported_system(self):
+        self.system("os=linux wsl=0 package_manager=none")
+        self.assertIn("Unknown tool on Test", self.tool("install", "fd", status=2))
 
     def test_extensions(self):
         self.tool("install", "vscode:a.b")
@@ -214,7 +253,7 @@ class PackageTests(ToolTestCase):
     def test_invalid_commands_do_nothing(self):
         for arguments in ((), ("install",), ("install", "nothing"), ("remove", "fd"),
                           ("install", "node"), ("install", "node", "--default"),
-                          ("uninstall", "python"), ("install", "windows:"),
+                          ("uninstall", "python"), ("install", "iterm2"),
                           ("copy-packages", "1", "2")):
             with self.subTest(arguments=arguments):
                 self.assertIn("Usage:", self.tool(*arguments, status=2))

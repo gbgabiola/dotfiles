@@ -7,8 +7,8 @@
 #
 # It installs nothing itself. detect.py finds the installed versions.
 
-typeset -ga ids steps items choices marked sources reply
-typeset -gA group title about needs inside many fixed
+typeset -ga steps items choices marked sources reply
+typeset -gA inside many fixed
 typeset -gA installed state latest versions globals target removes new_default
 
 R=$'\e[0m' B=$'\e[1m' D=$'\e[2m'
@@ -16,55 +16,21 @@ RED=$'\e[91m' GREEN=$'\e[92m' YELLOW=$'\e[93m' BLUE=$'\e[94m' MAGENTA=$'\e[95m' 
 
 # --- Tools -------------------------------------------------------------------
 
-# item <step> <id> <name> <description>
-item() {
-  ids+=("$2")
-  group[$2]=$1 title[$2]=$3 about[$2]=$4
-}
+# Homebrew installs everything that has a Homebrew package.
+read_tools $package_manager $wsl
+for id in ${(k)package_of[(R)(brew|cask):*]}; do
+  [[ $id == homebrew ]] || needs[$id]+=" homebrew"
+done
+# A tool that isn't offered here comes with the system or its own packages.
+for id in $ids; do
+  reply=(${=needs[$id]})
+  reply=(${reply:*ids})
+  needs[$id]="$reply"
+done
 
-item Tools build-essential build-essential 'Compilers that npm packages with native code need'
-item Tools curl curl 'Downloads files; the nvm installer uses it'
-item Tools fd fd 'Fast file finder behind the s and s/ directory jumpers'
-item Tools fzf fzf 'Fuzzy finder for picking files, folders and history'
-item Tools gh 'GitHub CLI' 'Pull requests, issues and releases from the terminal'
-item Tools build-libraries 'Python build libraries' 'Headers pyenv needs to build a complete Python'
-item Zsh oh-my-zsh oh-my-zsh 'Framework that loads the prompt, plugins and completion'
-item Zsh powerlevel10k Powerlevel10k 'Fast prompt with Git status; needs a Nerd Font'
-item Zsh zsh-autosuggestions zsh-autosuggestions 'Suggests commands from your history as you type'
-item Zsh zsh-syntax-highlighting zsh-syntax-highlighting 'Colors commands as you type, and marks mistakes in red'
-item Languages nvm nvm 'Installs Node.js versions and switches between them'
-item Languages node Node.js 'JavaScript runtime; each version installs next to the others'
-item Languages npm-globals 'Global npm packages' ''
-item Languages pyenv pyenv 'Installs Python versions and picks one per project'
-item Languages python Python 'Builds from source, several minutes per version'
-item Windows Microsoft.WindowsTerminal 'Windows Terminal' 'Terminal with tabs for Ubuntu, PowerShell and Git Bash'
-item Windows Git.Git 'Git for Windows' 'Git on the Windows side, with Git Bash'
-item Windows Microsoft.VisualStudioCode 'VS Code' 'Code editor that connects to this Ubuntu'
-item Windows SublimeHQ.SublimeText.4 'Sublime Text' 'Quick text editor'
-item Windows Google.Chrome Chrome 'Web browser'
-item Windows Postman.Postman Postman 'Sends and tests API requests'
-item Windows 7zip.7zip 7-Zip 'Opens and creates archives'
-item Windows IrfanSkiljan.IrfanView IrfanView 'Fast image viewer'
-item Windows Spotify.Spotify Spotify 'Music'
-item Windows VideoLAN.VLC VLC 'Plays almost any video or audio file'
-item Extensions dbaeumer.vscode-eslint ESLint 'Shows JavaScript and TypeScript problems as you type'
-item Extensions esbenp.prettier-vscode Prettier 'Formats code on save'
-item Extensions eamodio.gitlens GitLens 'Shows who changed each line, and when'
-item Extensions christian-kohler.npm-intellisense 'npm IntelliSense' 'Completes npm package names in imports'
-item Extensions christian-kohler.path-intellisense 'Path IntelliSense' 'Completes file paths'
-item Extensions ms-vscode.vscode-typescript-next 'TypeScript Nightly' 'Next TypeScript version for the editor'
-item Extensions yzhang.markdown-all-in-one 'Markdown All in One' 'Shortcuts, table of contents and lists for Markdown'
-item Extensions ritwickdey.liveserver 'Live Server' 'Reloads the page in the browser when you save'
-item Extensions formulahendry.code-runner 'Code Runner' 'Runs the current file with one key'
-item Extensions wakatime.vscode-wakatime WakaTime 'Tracks your coding time per project'
-item Accounts ssh 'Git identities and SSH keys' 'Email and SSH key for your personal account and each organization'
-
-needs[nvm]=curl
-needs[node]=nvm
-needs[python]='pyenv build-libraries'
-needs[powerlevel10k]=oh-my-zsh
-needs[zsh-autosuggestions]=oh-my-zsh
-needs[zsh-syntax-highlighting]=oh-my-zsh
+if [[ $package_manager == none ]]; then
+  about[python]+='; install its build packages yourself first'
+fi
 
 # Uninstalling one of these also removes what is installed inside it.
 inside[oh-my-zsh]='powerlevel10k zsh-autosuggestions zsh-syntax-highlighting'
@@ -77,9 +43,11 @@ many[python]='^3\.[0-9]+(\.[0-9]+)?$'
 
 # Tools that can't be uninstalled here, and why.
 for id in build-essential curl build-libraries; do
-  fixed[$id]="Ubuntu and other tools use it, so it can't be uninstalled here."
+  fixed[$id]="Your system and other tools use it, so it can't be uninstalled here."
 done
-fixed[Microsoft.WindowsTerminal]='You may be using it right now, so uninstall it from Windows Settings.'
+fixed[homebrew]="Other tools need it, so it can't be uninstalled here."
+fixed[windows-terminal]='You may be using it right now, so uninstall it from Windows Settings.'
+fixed[iterm2]='You may be using it right now. In another terminal, run: brew uninstall --cask iterm2'
 
 ids_in() {
   local id
@@ -93,21 +61,20 @@ ids_in() {
 
 # detect_tools: run detect.py and read what it finds.
 detect_tools() {
-  local data file line id version tick=0 detector
-  local -a fields found spinner apps extensions
+  local data file line id version count tick=0 detector
+  local -a fields found spinner windows
   spinner=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
-  ids_in Windows; apps=($reply)
-  ids_in Extensions; extensions=($reply)
+  (( wsl )) && windows=(--windows)
 
   data=$(mktemp -d)
-  python3 "$scripts_dir/detect.py" "$data" --libraries "$python_libraries" \
-    --apps "$apps" --extensions "$extensions" 2>"$data/errors" &
+  python3 "$scripts_dir/detect.py" "$data" --packages $package_manager $windows 2>"$data/errors" &
   detector=$!
   trap 'kill $detector 2>/dev/null; print -n "\e[?25h"; rm -rf -- "$data"; exit 130' INT TERM
   print -n $'\e[?25l'
   while kill -0 $detector 2>/dev/null; do
     found=("$data"/*.tsv(N))
-    print -rn -- $'\r'"  $CYAN$spinner[$(( tick++ % 10 + 1 ))]$R Checking installed versions and updates  $D$#found of 16$R"$'\e[K'
+    [[ -z $count && -s $data/count ]] && count=$(<"$data/count")
+    print -rn -- $'\r'"  $CYAN$spinner[$(( tick++ % 10 + 1 ))]$R Checking installed versions and updates  $D$#found${count:+ of $count}$R"$'\e[K'
     sleep 0.1
   done
   print -n $'\r\e[K\e[?25h'
@@ -134,8 +101,9 @@ detect_tools() {
   state[ssh]=setup
 
   # An editor installed another way still runs the extensions.
-  if [[ -n $installed[Microsoft.VisualStudioCode] ]]; then
-    for id in $extensions; do needs[$id]=Microsoft.VisualStudioCode; done
+  if [[ -n $installed[vscode] ]]; then
+    ids_in Extensions
+    for id in $reply; do needs[$id]=vscode; done
   fi
 
   # Leave out what this machine doesn't have, such as Windows apps.
@@ -294,6 +262,10 @@ toggle() {
     target[$1]=setup
   elif [[ $state[$1] == ok ]]; then
     message='Already the latest. Press o for more options.'
+  elif [[ $state[$1] == self ]]; then
+    message='It updates itself. Press o for more options.'
+  elif [[ $state[$1] == other ]]; then
+    message="It was installed another way, so it can't be changed here."
   else
     choose_latest $1
   fi
@@ -304,7 +276,7 @@ toggle() {
 banner() {
   print -r -- "  $CYAN╔╦╗╔═╗╔╦╗╔═╗╦╦  ╔═╗╔═╗$R"
   print -r -- "  $BLUE ║║║ ║ ║ ╠╣ ║║  ║╣ ╚═╗$R   ${B}Set up this machine$R"
-  print -r -- "  $MAGENTA═╩╝╚═╝ ╩ ╚  ╩╩═╝╚═╝╚═╝$R"
+  print -r -- "  $MAGENTA═╩╝╚═╝ ╩ ╚  ╩╩═╝╚═╝╚═╝$R   $D$system_name$R"
 }
 
 chip() { # <colors> <label>
@@ -369,6 +341,10 @@ status_label() {
   missing_needs $1
   if [[ $state[$1] == ok ]]; then
     REPLY="$GREEN✓$R ${D}latest$R"
+  elif [[ $state[$1] == self ]]; then
+    REPLY="$GREEN✓$R ${D}updates itself$R"
+  elif [[ $state[$1] == other ]]; then
+    REPLY="${D}installed another way$R"
   elif (( $#reply )); then
     names $reply
     REPLY="${D}needs $REPLY$R"
@@ -522,7 +498,7 @@ draw_step() {
     else
       status_label $id
       label=$REPLY mark="$D○$R"
-      if [[ $state[$id] == ok ]]; then mark=' '; elif (( $#reply )); then mark="$D·$R"; fi
+      if [[ $state[$id] == (ok|self|other) ]]; then mark=' '; elif (( $#reply )); then mark="$D·$R"; fi
     fi
     if (( k == cursor )); then
       rows+=("  $B$CYAN❯$R $mark $B$name$R $text $label")
@@ -622,11 +598,11 @@ move() {
 load_versions() {
   local version note old
   choices=()
-  if [[ -z $versions[$current] && $group[$current] == Windows ]]; then
+  if [[ -z $versions[$current] && $package_of[$current] == winget:* ]]; then
     message='Loading versions...'
     draw
     message=
-    versions[$current]=${(j: :)${(f)"$(winget.exe show --id "$current" --exact --source winget --versions \
+    versions[$current]=${(j: :)${(f)"$(winget.exe show --id "${package_of[$current]#*:}" --exact --source winget --versions \
       </dev/null 2>/dev/null | tr -d '\r' | sed -n '/^[0-9]/p' | sed -n '1,12p')"}}
   fi
   for version in ${=versions[$current]}; do
@@ -777,14 +753,14 @@ load_options() {
       fi ;;
     setup) [[ $current == npm-globals ]] || choices+=('Set up|asks questions') ;;
   esac
-  if [[ -n $versions[$current] || $group[$current] == Windows ]]; then
+  if [[ -n $versions[$current] || $package_of[$current] == winget:* ]]; then
     choices+=("Choose ${${many[$current]:+versions}:-a version}...|")
   fi
   if [[ -z $installed[$current] ]]; then
     :
-  elif [[ -n $fixed[$current] ]]; then
+  elif [[ $state[$current] != other && -n $fixed[$current] ]]; then
     message=$fixed[$current]
-  elif [[ $installed[$current] == yes && $group[$current] != Windows ]]; then
+  elif [[ $state[$current] == other || ( $installed[$current] == yes && $package_of[$current] != winget:* ) ]]; then
     message="It was installed another way, so it can't be changed here."
   elif [[ -n $many[$current] ]]; then
     choices+=('Uninstall versions...|')
@@ -834,7 +810,7 @@ toggle_all() {
   local id
   local -a open
   for id in $items; do
-    [[ $state[$id] == (ok|unknown) || -n $removes[$id] ]] && continue
+    [[ $state[$id] == (ok|unknown|self|other) || -n $removes[$id] ]] && continue
     missing_needs $id
     chosen $id || (( $#reply )) || open+=($id)
   done
@@ -845,7 +821,7 @@ toggle_all() {
   fi
   # Selecting one tool can unlock the next, so check them all in order.
   for id in $items; do
-    [[ $state[$id] == (ok|unknown) || -n $removes[$id] ]] && continue
+    [[ $state[$id] == (ok|unknown|self|other) || -n $removes[$id] ]] && continue
     missing_needs $id
     chosen $id || (( $#reply )) || toggle $id
   done
@@ -861,6 +837,9 @@ choose_tools() {
   local -a cursors
   detect_tools
   cursors=(${steps//*/1})
+  if [[ $package_manager == none ]]; then
+    message="This setup can't install packages on $system_name, so it leaves those tools out."
+  fi
   # Use the alternate screen, hide the cursor and cut long lines.
   print -n $'\e[?1049h\e[?25l\e[?7l'
   trap 'leave_screen; exit 130' INT TERM

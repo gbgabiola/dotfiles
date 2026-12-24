@@ -1,17 +1,18 @@
 #!/usr/bin/env zsh
-# Ask about installing or updating each Ubuntu command-line tool, then install
-# the chosen ones together.
+# Ask about installing or updating each command-line tool on Ubuntu or Debian,
+# then install the chosen ones together.
 
 set -e
 source "${0:A:h}/prompt.zsh"
 source "${0:A:h}/installers.zsh"
 
 if ! command -v apt-get >/dev/null 2>&1; then
-  print -u2 'apt-get is required; this script supports Ubuntu only.'
+  print -u2 'apt-get is required; this script works on Ubuntu and Debian.'
   exit 1
 fi
 
 setopt extended_glob
+read_tools apt 0
 packages=()
 refreshed=0
 install_gh=0
@@ -71,7 +72,7 @@ if [[ -x $HOME/.fzf/install ]]; then
 else
   offer 'fzf (fuzzy finder for the directory jumpers)' fzf fzf
 fi
-offer 'Python build libraries (needed by pyenv)' '' $python_libraries
+offer 'Python build libraries (needed by pyenv)' '' ${=package_of[build-libraries]#apt:}
 
 if command -v gh >/dev/null 2>&1; then
   offer 'GitHub CLI' gh gh

@@ -13,12 +13,12 @@ references to merge by hand.
 
 ## Supported systems
 
-| System                              | Shell, Git and Vim settings | Optional tools menu    |
-| ----------------------------------- | --------------------------- | ---------------------- |
-| Ubuntu on WSL 2                     | Yes                         | Yes, with Windows apps |
-| Ubuntu, Debian and similar          | Yes                         | Untested               |
-| macOS                               | Yes                         | Not yet                |
-| Other Linux distributions           | Untested                    | Not yet                |
+| System                     | Shell, Git and Vim settings | Optional tools menu                           |
+| -------------------------- | --------------------------- | --------------------------------------------- |
+| Ubuntu on WSL 2            | Yes                         | Everything, with Windows apps                 |
+| Ubuntu, Debian and similar | Yes                         | Everything but desktop apps                   |
+| macOS                      | Yes                         | Everything, with Mac apps, through Homebrew   |
+| Other Linux distributions  | Untested                    | Zsh, Node.js, Python, extensions and SSH keys |
 
 On Windows, use WSL.
 
@@ -44,9 +44,9 @@ zsh scripts/bootstrap.zsh
 ```
 
 The installer asks before replacing an existing file and keeps the original in
-`backup/`. `bootstrap.zsh` then opens a menu of the optional tools, with the
-version you have of each, to install, update, switch or uninstall them. Its last
-step sets up your Git identity and SSH keys, for a personal account and any
+`backup/`. `bootstrap.zsh` then detects your system and opens a menu of the
+optional tools that fit it, with the version you have of each, to install,
+update, switch or uninstall them. Its last step sets up your Git identity and SSH keys, for a personal account and any
 organizations. See [Setup](docs/setup.md).
 
 ## Commands

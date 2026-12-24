@@ -1,0 +1,41 @@
+step	id	name	description	needs	apt	brew	winget
+Tools	homebrew	Homebrew	Installs the command-line tools and apps listed here	-	-	homebrew	-
+Tools	build-essential	build-essential	Compilers that npm packages with native code need	-	build-essential	-	-
+Tools	curl	curl	Downloads files; the nvm installer uses it	-	curl	-	-
+Tools	fd	fd	Fast file finder behind the s and s/ directory jumpers	-	fd-find	fd	-
+Tools	fzf	fzf	Fuzzy finder for picking files, folders and history	-	fzf	fzf	-
+Tools	gh	GitHub CLI	Pull requests, issues and releases from the terminal	-	gh	gh	-
+Tools	build-libraries	Python build libraries	Headers pyenv needs to build a complete Python	-	make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev curl git libncurses-dev xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev libzstd-dev	openssl@3 readline sqlite xz tcl-tk@8 libb2 zstd zlib pkgconf	-
+Zsh	oh-my-zsh	oh-my-zsh	Framework that loads the prompt, plugins and completion	-	-	-	-
+Zsh	powerlevel10k	Powerlevel10k	Fast prompt with Git status; needs a Nerd Font	oh-my-zsh	-	-	-
+Zsh	zsh-autosuggestions	zsh-autosuggestions	Suggests commands from your history as you type	oh-my-zsh	-	-	-
+Zsh	zsh-syntax-highlighting	zsh-syntax-highlighting	Colors commands as you type, and marks mistakes in red	oh-my-zsh	-	-	-
+Languages	nvm	nvm	Installs Node.js versions and switches between them	curl	-	-	-
+Languages	node	Node.js	JavaScript runtime; each version installs next to the others	nvm	-	-	-
+Languages	npm-globals	Global npm packages	-	-	-	-	-
+Languages	pyenv	pyenv	Installs Python versions and picks one per project	-	-	-	-
+Languages	python	Python	Builds from source, several minutes per version	pyenv build-libraries	-	-	-
+Apps	windows-terminal	Windows Terminal	Terminal with tabs for Ubuntu, PowerShell and Git Bash	-	-	-	Microsoft.WindowsTerminal
+Apps	iterm2	iTerm2	Terminal with tabs, split panes and search	-	-	cask:iterm2	-
+Apps	git-windows	Git for Windows	Git on the Windows side, with Git Bash	-	-	-	Git.Git
+Apps	vscode	VS Code	Code editor	-	-	cask:visual-studio-code	Microsoft.VisualStudioCode
+Apps	sublime-text	Sublime Text	Quick text editor	-	-	cask:sublime-text	SublimeHQ.SublimeText.4
+Apps	chrome	Chrome	Web browser	-	-	cask:google-chrome	Google.Chrome
+Apps	postman	Postman	Sends and tests API requests	-	-	cask:postman	Postman.Postman
+Apps	7zip	7-Zip	Opens and creates archives	-	-	-	7zip.7zip
+Apps	irfanview	IrfanView	Fast image viewer	-	-	-	IrfanSkiljan.IrfanView
+Apps	spotify	Spotify	Music	-	-	cask:spotify	Spotify.Spotify
+Apps	vlc	VLC	Plays almost any video or audio file	-	-	cask:vlc	VideoLAN.VLC
+Apps	fira-code-font	FiraCode Nerd Font	Font with the symbols the Zsh prompt needs	-	-	cask:font-fira-code-nerd-font	-
+Apps	hack-font	Hack Nerd Font	Font with the symbols the Zsh prompt needs	-	-	cask:font-hack-nerd-font	-
+Extensions	dbaeumer.vscode-eslint	ESLint	Shows JavaScript and TypeScript problems as you type	-	-	-	-
+Extensions	esbenp.prettier-vscode	Prettier	Formats code on save	-	-	-	-
+Extensions	eamodio.gitlens	GitLens	Shows who changed each line, and when	-	-	-	-
+Extensions	christian-kohler.npm-intellisense	npm IntelliSense	Completes npm package names in imports	-	-	-	-
+Extensions	christian-kohler.path-intellisense	Path IntelliSense	Completes file paths	-	-	-	-
+Extensions	ms-vscode.vscode-typescript-next	TypeScript Nightly	Next TypeScript version for the editor	-	-	-	-
+Extensions	yzhang.markdown-all-in-one	Markdown All in One	Shortcuts, table of contents and lists for Markdown	-	-	-	-
+Extensions	ritwickdey.liveserver	Live Server	Reloads the page in the browser when you save	-	-	-	-
+Extensions	formulahendry.code-runner	Code Runner	Runs the current file with one key	-	-	-	-
+Extensions	wakatime.vscode-wakatime	WakaTime	Tracks your coding time per project	-	-	-	-
+Accounts	ssh	Git identities and SSH keys	Email and SSH key for your personal account and each organization	-	-	-	-

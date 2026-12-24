@@ -18,7 +18,13 @@ detect_platform() {
     darwin*)
       os=macos package_manager=brew
       system_name="macOS $(sw_vers -productVersion 2>/dev/null || true)"
-      system_name=${system_name% } ;;
+      system_name=${system_name% }
+      # Find Homebrew before a new shell adds it to PATH.
+      for key in /usr/local /opt/homebrew; do
+        if [[ -x $key/bin/brew && ":$PATH:" != *:$key/bin:* ]]; then
+          path=($key/bin $path)
+        fi
+      done ;;
     linux*)
       os=linux
       if [[ -r $release ]]; then

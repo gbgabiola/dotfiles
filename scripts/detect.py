@@ -2,13 +2,15 @@
 """Find the installed and latest version of each tool; changes nothing.
 
 menu.zsh runs this. It writes one tab-separated file per check to the output
-directory: id, installed versions (the default first), state, latest version and
+directory, and the number of checks to "count" first. The columns are: id, installed versions (the default first), state, latest version and
 the versions to choose from. The states are:
 
   new      not installed
   ok       up to date
   update   a newer version is available
   unknown  installed, but its version or the latest one could not be found
+  self     installed, and updates itself
+  other    installed another way, so it can't be changed here
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -16,6 +18,7 @@ import datetime
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import shutil
 import subprocess
@@ -37,8 +40,13 @@ PYTHON_RELEASES = (
     "https://api.github.com/repos/pyenv/pyenv/contents/plugins/python-build/share/python-build"
 )
 PYTHON_SCHEDULE = "https://peps.python.org/api/release-cycle.json"
+HOMEBREW = "https://formulae.brew.sh/api"
 MARKETPLACE = "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery"
 CHOICES = 8
+TOOLS = Path(__file__).with_name("tools.tsv")
+APPLICATIONS = Path("/Applications")
+# Commands that show a tool is installed, even without its package.
+COMMANDS = {"curl": "curl", "fzf": "fzf", "gh": "gh"}
 
 
 def run(*command):
@@ -139,6 +147,78 @@ def build_libraries(packages):
     return [("build-libraries", f"{len(packages)} packages", "ok", "", "")]
 
 
+def homebrew_info(kind, names):
+    """Describe Homebrew packages, from its website until it is installed."""
+    group = "formulae" if kind == "formula" else "casks"
+    if shutil.which("brew"):
+        answer = run("brew", "info", "--json=v2", f"--{kind}", *names)
+        found = json.loads(answer)[group] if answer else []
+    else:
+        with ThreadPoolExecutor(len(names)) as pool:
+            found = pool.map(lambda name: fetch(f"{HOMEBREW}/{kind}/{name}.json"), names)
+    key_name = "name" if kind == "formula" else "token"
+    return {item[key_name]: item for item in found if item}
+
+
+def formulae(tools):
+    """Check Homebrew itself and the tools it installs as formulae."""
+    version = re.search(r"\d+(\.\d+)+", run("brew", "--version"))
+    rows = [("homebrew", version[0] if version else "", "self" if version else "new", "", "")]
+    packages = {tool: names.split() for tool, names in tools.items()}
+    info = homebrew_info("formula", sorted({name for names in packages.values() for name in names}))
+    for tool, names in packages.items():
+        found = [info.get(name, {}) for name in names]
+        missing = sum(not item.get("installed") for item in found)
+        if tool == "build-libraries":
+            if missing:
+                rows.append((tool, "", "new", f"{missing} of {len(names)} missing", ""))
+            else:
+                old = any(item["outdated"] for item in found)
+                rows.append((tool, f"{len(names)} packages", "update" if old else "ok",
+                             "newer versions" if old else "", ""))
+            continue
+        latest = found[0].get("versions", {}).get("stable") or ""
+        if not missing:
+            installed = found[0]["installed"][-1]["version"].partition("_")[0]
+            rows.append((tool, installed, "update" if found[0]["outdated"] else "ok", latest, ""))
+        elif shutil.which(COMMANDS.get(tool, tool)):
+            rows.append((tool, "yes", "other", "", ""))
+        else:
+            rows.append((tool, "", "new", latest, ""))
+    return rows
+
+
+def app_version(cask):
+    """Read an app's version from the app, as many apps update themselves."""
+    for artifact in cask.get("artifacts", []):
+        for name in artifact.get("app") or []:
+            path = APPLICATIONS / str(name)
+            if not path.is_dir():
+                continue
+            try:
+                with open(path / "Contents/Info.plist", "rb") as file:
+                    return plistlib.load(file).get("CFBundleShortVersionString") or "yes"
+            except (OSError, ValueError):
+                return "yes"
+    return ""
+
+
+def casks(apps):
+    """Check the Mac apps and fonts that Homebrew installs as casks."""
+    info = homebrew_info("cask", list(apps.values()))
+    rows = []
+    for tool, name in apps.items():
+        cask = info.get(name, {})
+        latest = cask.get("version", "").partition(",")[0]
+        version, managed = app_version(cask), cask.get("installed")
+        if managed:
+            state = "self" if cask["auto_updates"] else "update" if cask["outdated"] else "ok"
+            rows.append((tool, version or managed.partition(",")[0], state, latest, ""))
+        else:
+            rows.append((tool, version, "other" if version else "new", latest, ""))
+    return rows
+
+
 def newest_first(versions, default):
     versions = sorted(versions, key=key, reverse=True)
     if default in versions:
@@ -236,6 +316,7 @@ def python(directory):
 
 
 def windows_apps(apps):
+    """Check the apps in a dictionary of tools and winget IDs."""
     if not shutil.which("winget.exe"):
         return []
     lines = run("winget.exe", "list", "--source", "winget").replace("\r", "\n").splitlines()
@@ -243,15 +324,15 @@ def windows_apps(apps):
         print("winget could not list the installed Windows apps, so they are left out.", file=sys.stderr)
         return []
     rows = []
-    for app in apps:
+    for tool, app in apps.items():
         fields = next((line.split() for line in lines if app in line.split()), [])
         found = [f for f in fields[fields.index(app) + 1:] if f not in "<>"] if fields else []
         if not found:
-            rows.append((app, "", "new", "", ""))
+            rows.append((tool, "", "new", "", ""))
         elif found[0] == "Unknown":
-            rows.append((app, "yes", "unknown", found[1] if len(found) > 1 else "", ""))
+            rows.append((tool, "yes", "unknown", found[1] if len(found) > 1 else "", ""))
         else:
-            rows.append((app, found[0], "update" if len(found) > 1 else "ok", found[-1], ""))
+            rows.append((tool, found[0], "update" if len(found) > 1 else "ok", found[-1], ""))
     return rows
 
 
@@ -291,7 +372,36 @@ def extensions(names):
     return rows
 
 
-def checks(arguments):
+def read_tools():
+    """Read tools.tsv, where a dash means an empty field."""
+    header, *lines = TOOLS.read_text().splitlines()
+    return [
+        dict(zip(header.split("\t"), ["" if f == "-" else f for f in line.split("\t")]))
+        for line in lines
+    ]
+
+
+def package_checks(tools, manager, windows):
+    """Check the tools that come from this system's package managers."""
+    work = {}
+    if manager == "apt":
+        for tool in tools:
+            if tool["id"] == "build-libraries":
+                work[tool["id"]] = (build_libraries, tool["apt"].split())
+            elif tool["apt"]:
+                command = "fdfind" if tool["id"] == "fd" else COMMANDS.get(tool["id"], "")
+                work[tool["id"]] = (apt_tool, tool["id"], tool["apt"], command)
+    elif manager == "brew":
+        names = {t["id"]: t["brew"] for t in tools if t["brew"] and t["id"] != "homebrew"}
+        work["formulae"] = (formulae, {i: n for i, n in names.items() if ":" not in n})
+        work["casks"] = (casks, {
+            i: n.partition(":")[2] for i, n in names.items() if n.startswith("cask:")})
+    if windows:
+        work["windows"] = (windows_apps, {t["id"]: t["winget"] for t in tools if t["winget"]})
+    return work
+
+
+def checks(manager, windows):
     """Map each check's file name to a function and its arguments."""
     home = Path.home()
     zdotdir = Path(os.environ.get("ZDOTDIR") or home / ".config/zsh")
@@ -300,13 +410,12 @@ def checks(arguments):
     nvm = Path(os.environ.get("NVM_DIR") or home / ".nvm")
     pyenv = Path(os.environ.get("PYENV_ROOT") or home / ".pyenv")
     fzf = home / ".fzf"
+    tools = read_tools()
+    from_git = {"fzf": (git_tool, "fzf", fzf)} if fzf.exists() else {}
+    packages = [tool for tool in tools if tool["id"] not in from_git]
     return {
-        "build-essential": (apt_tool, "build-essential", "build-essential"),
-        "curl": (apt_tool, "curl", "curl", "curl"),
-        "fd": (apt_tool, "fd", "fd-find", "fdfind"),
-        "fzf": (git_tool, "fzf", fzf) if fzf.exists() else (apt_tool, "fzf", "fzf", "fzf"),
-        "gh": (apt_tool, "gh", "gh", "gh"),
-        "build-libraries": (build_libraries, arguments.libraries.split()),
+        **package_checks(packages, manager, windows),
+        **from_git,
         "oh-my-zsh": (git_tool, "oh-my-zsh", oh_my_zsh),
         "powerlevel10k": (git_tool, "powerlevel10k", custom / "themes/powerlevel10k"),
         **{name: (git_tool, name, custom / "plugins" / name)
@@ -315,8 +424,7 @@ def checks(arguments):
         "node": (node, nvm),
         "pyenv": (git_tool, "pyenv", pyenv),
         "python": (python, pyenv),
-        "windows": (windows_apps, arguments.apps.split()),
-        "extensions": (extensions, arguments.extensions.split()),
+        "extensions": (extensions, [t["id"] for t in tools if t["step"] == "Extensions"]),
     }
 
 
@@ -334,11 +442,12 @@ def write_check(directory, name, function, *arguments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--libraries", default="", help="apt packages pyenv builds need")
-    parser.add_argument("--apps", default="", help="winget package IDs")
-    parser.add_argument("--extensions", default="", help="VS Code extension IDs")
+    parser.add_argument("--packages", choices=("apt", "brew", "none"), default="none",
+                        help="this system's package manager")
+    parser.add_argument("--windows", action="store_true", help="also check Windows apps, on WSL")
     arguments = parser.parse_args()
-    work = checks(arguments)
+    work = checks(arguments.packages, arguments.windows)
+    (arguments.directory / "count").write_text(str(len(work)))
     with ThreadPoolExecutor(len(work)) as pool:
         for name, check in work.items():
             pool.submit(write_check, arguments.directory, name, *check)
