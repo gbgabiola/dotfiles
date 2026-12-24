@@ -30,6 +30,19 @@ read_tools() {
   done
 }
 
+# winget_install <install|upgrade> <option>...: run winget. WSL passes on only the
+# last byte of its exit codes.
+# https://github.com/microsoft/winget-cli/blob/master/doc/windows/package-manager/winget/returnCodes.md
+winget_install() {
+  local code=0
+  winget.exe "$@" || code=$?
+  case $code in
+    43) return 0 ;; # 0x8A15002B: there is no newer version.
+    9) print 'Restart Windows to finish.' ;; # 0x8A150109
+    *) return $code ;;
+  esac
+}
+
 # install_nvm <tag>: install nvm into NVM_DIR without editing shell files.
 install_nvm() {
   local installer=$(mktemp)

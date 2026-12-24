@@ -135,7 +135,7 @@ run_choices() {
       [[ $id == npm-globals ]] && done_word='are copied'
       [[ $action == uninstall ]] && done_word='is uninstalled'
       print -r -- "  $GREEN✓ $title[$id] $done_word$R"
-    else
+    elif (( $? != 75 )); then # tool.zsh explains what is left to do.
       broken+=($id)
       failed+=("$name")
       print -r -- "  $RED✗ $name failed$R"

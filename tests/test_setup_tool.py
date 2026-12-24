@@ -199,8 +199,8 @@ class PackageTests(ToolTestCase):
         app = "--id Git.Git --exact --source winget"
         self.tool("install", "git-windows")
         self.tool("install", "git-windows", "2.50.0")
-        self.tool("uninstall", "git-windows")
         self.stub("winget.exe", '[ "$1" != list ]')
+        self.tool("uninstall", "git-windows")
         self.tool("install", "git-windows")
         self.assertEqual([c for c in self.calls("winget") if " list " not in c], [
             f"winget.exe upgrade {app} --include-unknown",
@@ -208,6 +208,18 @@ class PackageTests(ToolTestCase):
             f"winget.exe uninstall {app}",
             f"winget.exe install {app}",
         ])
+
+    def test_winget_results_that_are_not_failures(self):
+        for code, status, message in ((43, 0, ""), (9, 0, "Restart Windows"), (1, 1, "")):
+            with self.subTest(code=code):
+                self.stub("winget.exe", f'[ "$1" = list ] || exit {code}')
+                self.assertIn(message, self.tool("install", "git-windows", status=status))
+
+    def test_a_windows_app_can_still_need_its_own_uninstall_window(self):
+        self.assertIn("Git for Windows is still installed",
+                      self.tool("uninstall", "git-windows", status=75))
+        self.stub("winget.exe", "exit 1")
+        self.assertNotIn("still installed", self.tool("uninstall", "git-windows", status=1))
 
     def test_homebrew_tools_and_apps(self):
         self.system("os=macos wsl=0 package_manager=brew")

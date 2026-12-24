@@ -267,11 +267,23 @@ install_windows_app() {
   app=(--id "$1" --exact --source winget)
   if [[ -n $2 ]]; then
     # --force also allows going back to an older version.
-    winget.exe install $app --version "$2" --force
+    winget_install install $app --version "$2" --force
   elif winget.exe list $app </dev/null >/dev/null 2>&1; then
-    winget.exe upgrade $app --include-unknown
+    winget_install upgrade $app --include-unknown
   else
-    winget.exe install $app
+    winget_install install $app
+  fi
+}
+
+# Some uninstallers open a window, and winget doesn't wait for it. Exit with 75
+# when the app is still there, so the menu doesn't call it uninstalled.
+uninstall_windows_app() {
+  local -a app
+  app=(--id "$2" --exact --source winget)
+  winget.exe uninstall $app
+  if winget.exe list $app </dev/null >/dev/null 2>&1; then
+    print -r -- "  ! $title[$1] is still installed. Finish in its own uninstall window."
+    exit 75
   fi
 }
 
@@ -320,7 +332,7 @@ case $tool in
         if [[ $action == install ]]; then
           install_windows_app "$package" "$1"
         else
-          winget.exe uninstall --id "$package" --exact --source winget
+          uninstall_windows_app "$tool" "$package"
         fi ;;
       *)
         print -u2 -r -- "Unknown tool on $system_name: $tool"
