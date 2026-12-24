@@ -31,10 +31,17 @@ python3 -B -m unittest discover -s tests -v
   settings, the setup scripts, and that the VS Code and Windows Terminal JSON
   files parse without duplicate keys. Run them after editing those files.
 
-`tests/check_packages.zsh` is separate: on the macOS and Debian machines in CI
-it installs, detects and uninstalls a real package. It refuses to run elsewhere.
-Homebrew's own installer, the Mac apps and `sudo` password prompts are not
-covered by any test.
+`tests/check_packages.zsh` and `tests/check_winget.ps1` are separate: on the
+macOS, Debian and Windows machines in CI they install, detect and uninstall a
+real package. They refuse to run elsewhere. Homebrew's own installer, the Mac
+apps, `wsl --install` and password prompts are not covered by any test.
+
+The Windows setup has its own tests, for
+[Pester](https://pester.dev) 5 in PowerShell. They need no Windows apps:
+
+```powershell
+Invoke-Pester tests\setup.Tests.ps1
+```
 
 To check shell syntax the way CI does:
 

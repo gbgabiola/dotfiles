@@ -244,6 +244,25 @@ New Zsh sessions add pyenv's shims to `PATH`. Open a new shell and run the
 
 ## Windows
 
+### Setup menu
+
+`setup.ps1` sets up Windows itself, with or without WSL. Clone the repository to a
+Windows folder and run it in PowerShell; see the [README](../README.md#windows)
+for the commands. It uses the same keys as the menu above, asks winget which apps
+you have, and changes nothing until you start it from the Review step.
+
+- **Apps** installs, updates, switches or uninstalls the apps below. Windows asks
+  for permission when an app needs it. Some apps, such as VLC, open their own
+  uninstall window; the script says when you still have to finish there.
+- **Git** adds the shared `git/config` and `git/ignore` to the top of
+  `~/.gitconfig`, so the settings you already have keep priority. The previous
+  file is saved as `.gitconfig.backup`. Keep the clone in place while you use
+  them; the menu can remove them again. Set your name and email with `git config
+  --global`.
+- **WSL** installs Ubuntu and prints what to run inside it. If Windows refuses,
+  the script shows the command for an administrator window. The menu never
+  removes a Linux distribution, because that deletes its files.
+
 ### Apps
 
 `windows/winget.json` lists the Windows apps: WSL, Ubuntu, Windows Terminal,
@@ -255,9 +274,7 @@ to install or update, or install all the missing ones with winget:
 winget.exe import --import-file "$(wslpath -w windows/winget.json)" --no-upgrade
 ```
 
-On a new Windows machine without Ubuntu, download the file from GitHub and run
-`winget import --import-file winget.json --no-upgrade` in PowerShell.
-`--no-upgrade` leaves installed apps at their current versions. To refresh the
+In PowerShell, the same command starts with `winget import`. `--no-upgrade` leaves installed apps at their current versions. To refresh the
 list from a machine, run `winget export` in PowerShell and keep the apps you
 want.
 

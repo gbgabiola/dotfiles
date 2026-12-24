@@ -19,10 +19,11 @@ references to merge by hand.
 | Ubuntu, Debian and similar | Yes                         | Everything but desktop apps                   |
 | macOS                      | Yes                         | Everything, with Mac apps, through Homebrew   |
 | Other Linux distributions  | Untested                    | Zsh, Node.js, Python, extensions and SSH keys |
-
-On Windows, use WSL.
+| Windows without WSL        | Git only                    | Windows apps and WSL, in PowerShell           |
 
 ## Quick start
+
+### Linux, macOS and WSL
 
 Install Git, Python 3 and Zsh. On Ubuntu and Debian, including WSL:
 
@@ -46,8 +47,24 @@ zsh scripts/bootstrap.zsh
 The installer asks before replacing an existing file and keeps the original in
 `backup/`. `bootstrap.zsh` then detects your system and opens a menu of the
 optional tools that fit it, with the version you have of each, to install,
-update, switch or uninstall them. Its last step sets up your Git identity and SSH keys, for a personal account and any
-organizations. See [Setup](docs/setup.md).
+update, switch or uninstall them. Its last step sets up your Git identity and SSH
+keys, for a personal account and any organizations. See [Setup](docs/setup.md).
+
+### Windows
+
+In PowerShell, install Git, then open a new window and start the Windows setup:
+
+```powershell
+winget install --id Git.Git --exact --source winget
+```
+
+```powershell
+git clone https://github.com/gbgabiola/dotfiles.git $HOME\.dotfiles
+powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\setup.ps1
+```
+
+Its menu has the Windows apps, the shared Git settings, and Ubuntu on WSL, where
+the steps above set up everything else.
 
 ## Commands
 
@@ -57,6 +74,7 @@ organizations. See [Setup](docs/setup.md).
 | `dotup`, or `zsh scripts/update.zsh`          | Pull the checkout with `--ff-only` and rerun the installer |
 | `python3 restore.py backup/sync-…`            | Put back the files a sync replaced                         |
 | `zsh scripts/bootstrap.zsh`                   | Install, update, switch or uninstall the optional tools    |
+| `setup.ps1`, in PowerShell                    | Set up Windows apps, Git settings and WSL                  |
 | `zsh scripts/ssh.zsh`                         | Set up Git identities and SSH keys per organization        |
 | `python3 -B -m unittest discover -s tests -v` | Run the tests                                              |
 

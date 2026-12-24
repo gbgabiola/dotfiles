@@ -18,6 +18,7 @@ hand.
 | `windows-terminal/`     | Windows Terminal settings to merge by hand                                         |
 | `windows/winget.json`   | Windows apps to install with `winget import`                                       |
 | `install.sh`, `sync.py` | The installer                                                                      |
+| `setup.ps1`             | The setup menu for Windows itself                                                  |
 | `restore.py`            | Restores a backup snapshot                                                         |
 | `tests/`                | Python `unittest` suite                                                            |
 | `backup/`               | Snapshots of replaced files, created by the installer and ignored by Git           |
@@ -96,6 +97,11 @@ Homebrew itself. To add a tool from a package manager, add a line.
 
 `bootstrap.zsh` shows the menu in `menu.zsh`, which gets the versions from
 `detect.py` and changes nothing itself. Each choice then runs `tool.zsh`.
+
+On Windows, `setup.ps1` reads the same list and does all of this in one file. It
+works with the PowerShell 5.1 that comes with Windows, which reads UTF-8 files
+correctly only with a byte order mark. Windows needs special rights for symbolic
+links, so the Git settings are included by path instead.
 
 ## Git settings
 
