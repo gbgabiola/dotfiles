@@ -43,7 +43,7 @@ function Get-Tool {
     # uninstall or a version.
     [pscustomobject]@{
         Step = $Step; Id = $Id; Name = $Name; About = $About; Package = $Package
-        State = 'new'; Installed = ''; Latest = ''; Versions = $null; Choice = ''; Failed = $false
+        State = 'new'; Installed = ''; Latest = ''; Versions = $null; Choice = ''; Failed = $false; Pending = $false
     }
 }
 
@@ -490,6 +490,10 @@ function Invoke-App {
     else { winget install @app }
     $Tool.Failed = $LASTEXITCODE -notin 0, $WingetNoUpdate, $WingetRestart
     if ($LASTEXITCODE -eq $WingetRestart) { Write-Host "  ${Yellow}Restart Windows to finish.$R" }
+    # Some uninstallers open a window, and winget doesn't wait for it.
+    if ($Tool.Choice -eq 'uninstall' -and -not $Tool.Failed) {
+        $Tool.Pending = $Tool.Package -in (-split (@(Get-WingetList) -join ' '))
+    }
 }
 
 function Invoke-GitSetting {
@@ -548,6 +552,9 @@ function Invoke-Work {
             default { Invoke-App $tool }
         }
         if ($tool.Failed) { Write-Host "  $Red× $name failed$R" }
+        elseif ($tool.Pending) {
+            Write-Host "  $Yellow! $($tool.Name) is still installed. Finish in its own uninstall window.$R"
+        }
         else { Write-Host "  $Green√ $($tool.Name) is $(if ($removing) { 'removed' } else { 'ready' })$R" }
     }
     $failed = @($work | Where-Object Failed)

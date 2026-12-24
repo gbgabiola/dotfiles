@@ -252,7 +252,8 @@ for the commands. It uses the same keys as the menu above, asks winget which app
 you have, and changes nothing until you start it from the Review step.
 
 - **Apps** installs, updates, switches or uninstalls the apps below. Windows asks
-  for permission when an app needs it.
+  for permission when an app needs it. Some apps, such as VLC, open their own
+  uninstall window; the script says when you still have to finish there.
 - **Git** adds the shared `git/config` and `git/ignore` to the top of
   `~/.gitconfig`, so the settings you already have keep priority. The previous
   file is saved as `.gitconfig.backup`. Keep the clone in place while you use

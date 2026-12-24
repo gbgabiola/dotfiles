@@ -153,8 +153,19 @@ Describe 'setup.ps1' {
                 "winget install --id Postman.Postman $app --version 1.5 --force"
                 "winget install --id 7zip.7zip $app"
                 "winget uninstall --id VideoLAN.VLC $app"
+                'winget list --source winget --disable-interactivity'
                 'wsl --install --distribution Ubuntu --no-launch'
                 "winget install --id Microsoft.WindowsTerminal $app")
+        }
+
+        It 'says when an app still needs its own uninstall window' {
+            $menu = Get-TestMenu @{ vlc = 'ok', '3.0', '3.0' }
+            (Get-TestTool $menu vlc).Choice = 'uninstall'
+            Invoke-Work $menu.Tools $root 6>&1 | Out-String | Should -Match 'VLC is removed'
+            $global:Answer = 'Name Id Version', 'VLC media player VideoLAN.VLC 3.0'
+            $output = Invoke-Work $menu.Tools $root 6>&1 | Out-String
+            $output | Should -Match 'still installed'
+            $output | Should -Not -Match 'is removed'
         }
 
         It 'reports failures, but not an app that is already up to date' {
