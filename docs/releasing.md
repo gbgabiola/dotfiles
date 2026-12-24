@@ -13,15 +13,15 @@ request titles; nothing is versioned by hand.
    [Conventional Commits](https://www.conventionalcommits.org) title, such as
    `fix(zsh): skip insecure completion directories`. The **Pull request**
    workflow rejects other titles.
-3. Wait for the required `validate` and `title` checks.
+3. Wait for the [checks](#continuous-integration).
 4. Merge with **Squash and merge**. The pull request title and description
    become the single commit on `main`, and GitHub deletes the branch.
 
 The `Protect main` ruleset enforces this on the default branch, with no bypass:
 changes reach `main` only through a pull request, squash merging is the only
-allowed method, history stays linear, the `validate` and `title` checks must
-pass, and force pushes and deletion are blocked. Branches don't need to be up
-to date with `main` before merging.
+allowed method, history stays linear, the required checks must pass, and force
+pushes and deletion are blocked. Branches don't need to be up to date with
+`main` before merging.
 
 ## Continuous integration
 
@@ -36,7 +36,8 @@ installer and Zsh files, and runs the test suite. `macos` and `debian` do the
 same on macOS and in a Debian container, then install and remove a real package.
 `windows` checks and tests `setup.ps1`, then installs and removes a real app.
 `title` checks that the pull request title follows Conventional Commits.
-`validate` and `title` are required checks.
+`validate`, `debian`, `windows` and `title` are required checks. `macos` is not,
+because GitHub sometimes has no Mac available, so check its result before merging.
 
 ## Versions
 
